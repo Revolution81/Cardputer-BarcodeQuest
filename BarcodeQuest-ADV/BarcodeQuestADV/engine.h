@@ -96,8 +96,8 @@ const char* trick[]={"ESPRESSO BLAST","PATTY SLAM","SALT STORM","FIZZ CANNON","C
 struct Fighter{
  int worldId;
  U seed;
- char name[10];
- int e,rare,hp,at,df,sp,kind,life,gems;
+ char name[13];
+ int e,rare,hp,at,df,sp,kind,life,gems,form,link;
 };
 #ifdef ZERO
 // Optional product matches are cosmetic only. Key by seed and keep no barcode text.
@@ -117,6 +117,11 @@ void dress(Fighter &f,int kind){
  }
 }
 const char* moveName(const Fighter &f){
+ if(f.link){
+  int id=f.link-1;
+  if(f.worldId==1&&f.kind==1&&id==40)return "BURGER BLITZ";
+  return id>=16?newcomers[id-16].move:id>=8?trick[id-8]:spell[f.e];
+ }
  return f.worldId>=2?newcomers[slotFor(f.worldId,f.kind)].move:f.worldId==1?trick[f.kind]:spell[f.e];
 }
 const char* typeName(const Fighter &f){
@@ -161,7 +166,7 @@ extern "C" void restoreTheme(int mode){
  if(mode!=world){shelf[world]=book;book=shelf[mode];world=mode;}
  guest=world;
 }
-enum Scene{Home,Scan,Album,Profile,Gate,Fight,Result,Help,Picker};
+enum Scene{Home,Scan,Album,Profile,Gate,Fight,Result,Help,Picker,Dex,Forge};
 Scene scene=Home,previous=Home;int selection=0;
 Fighter team[2];
 Random dice{1};
@@ -173,6 +178,130 @@ U tick;
 bool duo;int pick[2],score[2],tally[2],bout=1,unready;
 int arena(){return duo?(bout-1)*2:stage?stage-1:0;}
 void newMatch(){score[0]=score[1]=0;bout=1;}
+// The original roster stays byte-for-byte compatible. An independent archive
+// keeps the best trained specimen and a shiny of each species beyond the roster.
+constexpr U archiveVersion=0x42514401;
+struct Training{U seed;uint8_t home,xp,bond,reserved;};
+struct Archive{
+ U format,champ[48],stars[48];
+ Training records[240]; // 6 x 24 roster slots and 2 x 48 Dex slots
+};
+Archive journal{archiveVersion};
+extern "C" void* archivePtr(){return &journal;}
+extern "C" int archiveSize(){return sizeof journal;}
+bool shiny(U seed,int home){
+ U n=seed+0x9e3779b9u*(home+1);
+ n=(n^(n>>16))*0x7feb352du;n=(n^(n>>15))*0x846ca68bu;
+ return ((n^(n>>16))&63)==0;
+}
+bool retained(const Training &t){
+ const Save &s=*worldPtr(t.home);
+ for(U i=0;i<s.count;i++)if(t.seed==s.seeds[i])return true;
+ for(int i=t.home*8;i<t.home*8+8;i++)
+  if(t.seed==journal.champ[i]||t.seed==journal.stars[i])return true;
+ return false;
+}
+Training* lookup(U seed,int home,bool create=false){
+ Training *slot=nullptr;
+ for(auto &t:journal.records){
+  if(t.seed==seed&&t.home==home)return &t;
+  if(!t.seed&&!slot)slot=&t;
+ }
+ if(!create)return nullptr;
+ if(!slot)for(auto &t:journal.records)if(!retained(t)){slot=&t;break;}
+ if(slot)*slot={seed,uint8_t(home),0,0,0};
+ return slot;
+}
+int xpOf(const Fighter &f){
+ auto t=lookup(f.seed,f.worldId);
+ return t?t->xp:0;
+}
+int idOf(const Fighter &f){return f.worldId*8+f.kind;}
+int partner(const Fighter &f){
+ auto t=lookup(f.seed,f.worldId);
+ return t?int(t->bond)-1:-1;
+}
+void discover(const Fighter &f){
+ int i=idOf(f);
+ U seed=journal.champ[i];
+ auto old=lookup(seed,f.worldId);
+ if(!seed||xpOf(f)>(old?old->xp:0))journal.champ[i]=f.seed;
+ if(shiny(f.seed,f.worldId)&&!journal.stars[i])journal.stars[i]=f.seed;
+}
+extern "C" void restoreArchive(){
+ if(journal.format!=archiveVersion)journal=Archive{archiveVersion};
+ for(int i=0;i<48;i++){
+  if(!(journal.champ[i]&1))journal.champ[i]=0;
+  if(!(journal.stars[i]&1)||!shiny(journal.stars[i],i/8))journal.stars[i]=0;
+ }
+ for(auto &t:journal.records){
+  if(!(t.seed&1)||t.home>=6||t.xp>54)t={};
+  if(t.bond&&(t.bond>48||(t.bond-1)/8==t.home||!journal.champ[t.bond-1]))t.bond=0;
+ }
+ for(int w=0;w<6;w++){
+  const Save &s=*worldPtr(w);
+  for(int i=int(s.count)-1;i>=0;i--)discover(summon(s.seeds[i],w));
+ }
+}
+int dexId,linkId,xpGain;bool showStar,evolved,leveled;
+int rankOf(int xp){return xp>=30?2:xp>=12?1:0;}
+const char* awakened[]={
+ "WARDEN","DRAKE","GEL KNAVE","HAUNT","MANE","COIL","GULPER","CORVID",
+ "BREWBOT","GRILLER","CRISPER","FIZZBOLT","MILKTANK","TISSUE","SCORCH","PEELER",
+ "FLAREBEAK","HARROW","STRAWJACK","ROOTFIST","OXFURY","SIR HAM","CURLHORN","HUSKER",
+ "FINFURY","PINCHER","GLOWBELL","IRONBACK","INKLORD","SPIKEFIN","REEFDUKE","CLAWLORD",
+ "GEARBOX","HOTWIRE","SKYBYTE","WOLFBYTE","OVERCLOCK","GRINDER","PAYLOAD","SHADOW",
+ "REXFURY","TRIGUARD","SLASH","SKYDIVE","PLATEBACK","TUNDRA","IRONTAIL","RIPTIDE"};
+const char* ascended[]={
+ "PALADIN","DRAKELORD","OOZEKING","PHANTOM","SUNFANG","SKYWYRM","ABYSS","NIGHTWING",
+ "LAVABREW","GRILLKING","SALTSTORM","FIZZLORD","MOONMILK","UNRAVEL","HELLSAUCE","GOLDPEEL",
+ "SUNCREST","IRONPLOW","HAYLORD","ROOTKING","BULLDOZER","BOARLORD","WOOLSTORM","POPCROWN",
+ "MEGATOOTH","TIDEPINCH","AURORA","REEFORT","KRAKEN","MINEKING","TIDECREST","REDCLAW",
+ "TITAN","INFERNO","SKYHIVE","STORMWOLF","OVERLOAD","SHREDDER","JACKPOT","VOIDBLADE",
+ "REX PRIME","HORNKING","TALON","SKYLORD","SPINELORD","ICEKING","WARCLUB","SAILSTORM"};
+const char* tails[]={
+ "BLADE","DRAKE","GOO","WISP","LION","WYRM","MAW","CROW",
+ "BREW","BUN","CHIP","FIZZ","MILK","ROLL","FIRE","PEEL",
+ "BEAK","PLOW","HAY","ROOT","BULL","OINK","RAM","CORN",
+ "FIN","CLAW","ZAP","SHELL","INK","PUFF","TIDE","SNAP",
+ "BOT","TOAST","BYTE","WOLF","BUG","SAW","VEND","BYTE",
+ "REX","HORN","FANG","WING","SPIKE","TUSK","CLUB","SAIL"};
+void develop(Fighter &f,int bond){
+ int xp=xpOf(f),n=xp/6,r=rankOf(xp);
+ f.hp+=n*3+r*4;f.life=f.hp;f.at+=n/3+r;f.df+=n/3;f.sp+=r;
+ f.form=r;f.link=bond+1;
+ if(bond>=0){
+  int j=0;const char *base=typeName(f);
+  while(*base&&j<4&&*base!=' ')f.name[j++]=*base++;
+  const char* tail=tails[bond];
+  while(*tail&&j<9)f.name[j++]=*tail++;
+  f.name[j]=0;
+  if(idOf(f)==9&&bond==40){const char* n="BURGERSAURUS";for(int k=0;k<13;k++)f.name[k]=n[k];}
+ }else if(r){
+  const char *n=r==2?ascended[idOf(f)]:awakened[idOf(f)];
+  int j=0;while(n[j]&&j<9){f.name[j]=n[j];j++;}f.name[j]=0;
+ }
+}
+Fighter trained(U seed){
+ Fighter f=summon(seed);
+ if(!duo)develop(f,partner(f));
+ return f;
+}
+void earn(){
+ Fighter &f=team[0];auto t=lookup(f.seed,f.worldId,true);
+ xpGain=0;evolved=leveled=false;
+ if(!t)return;
+ int before=t->xp,after=before+(f.life?3:1);
+ if(after>54)after=54;
+ t->xp=after;xpGain=after-before;
+ evolved=rankOf(after)!=rankOf(before);leveled=after/6!=before/6;
+ discover(f);dirty=true;
+}
+bool available(int i){return i>=0&&i<48&&i/8!=world&&journal.champ[i];}
+int nextLink(int i,int dir){
+ for(int n=0;n<48;n++){i=(i+dir+48)%48;if(available(i))return i;}
+ return -1;
+}
 void remember(U s){
  int i=0;
  while(i<(int)book.count && book.seeds[i]!=s)i++;
@@ -180,11 +309,11 @@ void remember(U s){
  if(i==24)i--;
  for(;i;i--)book.seeds[i]=book.seeds[i-1];
  book.seeds[0]=s;
- book.seen|=1u<<summon(s).kind;
+ Fighter caught=summon(s);book.seen|=1u<<caught.kind;discover(caught);
  dirty=true;
 }
 void start(U rival){
- team[0]=summon(team[0].seed);team[1]=summon(rival,stage?world:guest);
+ team[0]=trained(team[0].seed);team[1]=summon(rival,stage?world:guest);
  if(stage){
   auto &b=team[1];const int ids[]={0,2,6,3,5,7};const int fair[]={0,0,2,4,6,1};const int bosses[][5]={{3,7,5,4,2},{5,4,0,2,7},{1,5,6,3,7},{2,1,5,7,0}};
   dress(b,world>=2?bosses[world-2][stage-1]:world==1?fair[stage]:ids[stage]);
@@ -198,24 +327,35 @@ void clearEntry(){overflow=false;used=0;input[0]=0;reading=false;notice=0;}
 void accept(U seed){
  bool rival=scene==Gate;clearEntry();sound=2;
  if(rival){stage=0;newMatch();tally[0]=tally[1]=0;start(seed);}
- else{remember(seed);team[0]=summon(seed);scene=Profile;}
+ else{remember(seed);team[0]=trained(seed);scene=Profile;}
 }
 void tower(int level){
  stage=level;start(hash("NIGHTFALL") + level*102);
 }
+int strikeElement;
 void hit(){
  Fighter &a=team[who],&b=team[1-who];
  fx=action[who]; critical=false;damage=0;
  if(fx==1)a.gems=0;else if(a.gems<3)a.gems++;
  if(fx==2){blocked[who]=true;sound=3;return;}
  critical=dice.roll(16)==0;
- int strength=prey[a.e]==b.e?150:prey[b.e]==a.e?67:100;
+ int attackElement=a.e;
+ if(fx==1&&a.link){
+  int id=a.link-1;
+  int alt=summon(journal.champ[id],id/8).e;
+  if(prey[alt]==b.e||prey[b.e]==a.e)attackElement=alt;
+ }
+ strikeElement=attackElement;
+ int strength=prey[attackElement]==b.e?150:prey[b.e]==attackElement?67:100;
  int base=a.at*(fx==1?4:2)-b.df;
+ if(fx==1&&a.link)base+=8;
  if(base<2)base=2;
  damage=base*strength*(85+dice.roll(31))*(critical?3:2)/(blocked[1-who]?80000:40000);
  if(damage<1)damage=1;
  if(damage>b.life)damage=b.life;
- b.life-=damage;sound=(a.worldId*256)+16+a.kind+8*(fx==1?a.e+1:0)+40*critical+80*blocked[1-who];
+ b.life-=damage;
+ int voice=fx==1&&a.link?a.link-1:idOf(a);
+ sound=(voice/8*256)+16+voice%8+8*(fx==1?attackElement+1:0)+40*critical+80*blocked[1-who];
 }
 void move(int m){
  if(phase||!team[0].life||!team[1].life)return;
@@ -240,6 +380,7 @@ void advance(){
  age=0;
  if(!team[0].life||!team[1].life){
   scene=Result;phase=0;sound=6;
+  if(!duo)earn();
   if(duo){
    int w=team[0].life?0:1;sound=7;
    if(++score[w]==2)tally[w]++;
@@ -264,6 +405,38 @@ void key(int k){
   if(k=='o'){online=online?0:2;return;}
  }
 #endif
+ if(scene==Dex){
+  sound=1;
+  if(k==27||k==96){scene=Home;return;}
+  int w=dexId/8,j=dexId%8;
+  if(k=='a'||k==',')j=(j+7)%8;
+  if(k=='d'||k=='/')j=(j+1)%8;
+  if(k==';'||k=='.')j=(j+4)%8;
+  if(k=='w')w=(w+1)%6;
+  if(k>='1'&&k<='6')w=k-'1';
+  if(w*8+j!=dexId){dexId=w*8+j;showStar=false;}
+  if(k=='s'&&journal.stars[dexId])showStar=!showStar;
+  if(k==10){
+   U seed=showStar?journal.stars[dexId]:journal.champ[dexId];
+   if(seed){restoreTheme(w);duo=false;accept(seed);}
+   else notice=28;
+  }
+  return;
+ }
+ if(scene==Forge){
+  sound=1;
+  if(k==27||k==96){scene=Profile;return;}
+  if(k=='a'||k==',')linkId=nextLink(linkId,-1);
+  if(k=='d'||k=='/')linkId=nextLink(linkId,1);
+  if(k=='u'||(k==10&&available(linkId))){
+   auto t=lookup(team[0].seed,world,true);
+   if(t){
+    t->bond=k=='u'?0:linkId+1;
+    team[0]=trained(t->seed);dirty=true;scene=Profile;sound=t->bond?16+256*(linkId/8)+linkId%8:2;
+   }
+  }
+  return;
+ }
  if(scene==Picker){
   if(k==27||k==96){scene=previous;return;}
   if(k=='a'||k==','||k==';')selection=(selection+5)%6;
@@ -280,7 +453,7 @@ void key(int k){
   previous=scene;selection=scene==Home?world:guest;scene=Picker;sound=1;return;
  }
  if(k==27||k==96){
-  if(scene==Gate)scene=Profile;
+  if(scene==Gate){team[0]=trained(team[0].seed);scene=Profile;}
   else if(scene==Fight||scene==Result)scene=Gate;
   else{scene=Home;duo=false;}
   newMatch();clearEntry();stage=phase=0;return;
@@ -288,7 +461,9 @@ void key(int k){
  if(scene==Fight&&phase)return;
  sound=1;
  switch(scene){
+ case Dex:case Forge:case Picker:break;
  case Home:
+  if(k=='b'){dexId=world*8;showStar=false;scene=Dex;notice=0;}
   if(k=='m'){restoreTheme((world+1)%worldCount);dirty=true;notice=0;sound=2;}
   if(k=='c')green=!green;
   if(k=='h')scene=Help;
@@ -314,7 +489,12 @@ void key(int k){
 #endif
    accept(hash(input));}else reading=!reading;}
   break;
- case Profile:if(k==10){clearEntry();scene=Gate;}break;
+ case Profile:
+  if(k=='f'&&!duo){
+   linkId=partner(team[0]);if(!available(linkId))linkId=nextLink(world*8,1);
+   scene=Forge;
+  }
+  if(k==10){clearEntry();scene=Gate;}break;
  case Fight:
   if(duo){
    sound=0;
@@ -386,7 +566,7 @@ void box(int x,int y,int w,int h){
 void spark(int x,int y,int r,C c){
  rect(x-r,y,r*2+1,1,c);rect(x,y-r,1,r*2+1,c);dot(x,y,cream);
 }
-void sprite(int k,int x,int foot,bool flip,bool flash=false,int setting=world){
+void sprite(int k,int x,int foot,bool flip,bool flash=false,int setting=world,bool foil=false,bool hidden=false,int hue=0){
  bool food=setting!=0;
  auto src=beast+S*S*k;
  auto index=foodIdx+S*S*k;
@@ -395,7 +575,97 @@ void sprite(int k,int x,int foot,bool flip,bool flash=false,int setting=world){
   return food?foodPal[k*256+index[offset]]:src[offset];};
  if(food||green||arena())for(int j=0;j<S;j++)for(int i=0;i<S;i++)if(pixel(j*S+i)){int u=x-S/2+(flip?S-1-i:i),v=foot-S+j;rect(u-1,v-1,3,3,green?cream:food?cream:0xe619);}
  for(int j=0;j<S;j++)for(int i=0;i<S;i++){
-  C p=pixel(j*S+i);if(p){if(green){int l=(p>>11)*6+((p>>5)&63)*5+(p&31)*2;p=l<144?ink:l<215?shade:l<315?mint:cream;}dot(x-S/2+(flip?S-1-i:i),foot-S+j,flash?cream:p);}
+  C p=pixel(j*S+i);if(p){
+   if(hidden)p=0x1086;
+   else if(foil)p=C(((p&31)<<11)|((p>>11)<<6)|((p>>6)&31));
+   else if(hue){
+    int l=(p>>11)*6+((p>>5)&63)*5+(p&31)*2;
+    if(l>100&&l<440)p=C(((p&0xe79c)>>2)*3+((hue&0xe79c)>>2));
+   }
+   if(green){int l=(p>>11)*6+((p>>5)&63)*5+(p&31)*2;p=l<144?ink:l<215?shade:l<315?mint:cream;}dot(x-S/2+(flip?S-1-i:i),foot-S+j,flash?cream:p);}
+ }
+}
+// Reuse the indexed artwork for small collection portraits without allocating a canvas.
+void portrait(int id,int x,int y,int size,bool hidden=false){
+ int w=id/8,k=id%8;
+ for(int j=0;j<size;j++)for(int i=0;i<size;i++){
+  int off=((j*S+S/2)/size)*S+(i*S+S/2)/size;
+  C c=w>=2?guestsPal[(id-16)*256+guestsIdx[(id-16)*S*S+off]]:
+      w?foodPal[k*256+foodIdx[k*S*S+off]]:beast[k*S*S+off];
+  if(c)dot(x+i,y+j,hidden?0x424e:c);
+ }
+}
+void hero(const Fighter &f,int x,int foot,bool flip=false,bool flash=false,bool hidden=false){
+ bool foil=!hidden&&shiny(f.seed,f.worldId);
+ int r=hidden?0:f.form,partnerId=f.link-1,dir=flip?-1:1;
+ C aura=foil?0xc5ff:tint[f.e];
+ if(r){
+  // Two articulated fans of crystal feathers behind the fighter.
+  for(int d=-1;d<=1;d+=2)for(int j=0;j<3+r;j++){
+   int len=S/3-j*2;
+   for(int q=0;q<len;q++){
+    int u=x+d*(S/5+q),v=foot-S/2-5+j*7-q*(r+2)/3+(tick/7%4);
+    int t=(len-q)/4+1;
+    rect(u,v-t-1,1,2*t+3,ink);rect(u,v-t,1,2*t+1,r==2?gold:aura);
+    dot(u,v-t,cream);
+   }
+  }
+ }
+ bool burger=!hidden&&idOf(f)==9&&partnerId==40;
+ sprite(burger?0:f.kind,x,foot,flip,flash,burger?5:f.worldId,foil,hidden,
+        hidden?0:f.link?accents[partnerId/8]:r==2?gold:r?aura:0);
+ if(burger){
+  // Sesame bun, lettuce and melted cheese on the tyrant's head.
+  int u=x+dir*S/7,v=foot-S+S/8;
+  v+=3;
+  for(int j=0;j<12;j++){
+   int a=19-(11-j)*(11-j)/9;
+   rect(u-a-2,v+j,2*a+4,1,ink);rect(u-a,v+j,2*a,1,0xc2c2);
+   rect(u-a+1,v+j,2*a-4,1,j<3?0xff54:j<9?0xfcc5:0xea80);
+  }
+  for(int i=-2;i<=2;i++)rect(u+i*5,v+4+(i*i)%3,2,1,cream);
+  rect(u-20,v+12,40,7,ink);rect(u-18,v+13,36,2,0x7744);
+  rect(u-17,v+15,34,1,red);rect(u-16,v+16,32,2,gold);
+  for(int i=-2;i<=2;i++)rect(u+i*6,v+17,3,2+(i*i)%3,gold);
+ }
+ if(r&&idOf(f)==8&&!f.link){
+  // Brewbot's brass espresso group, twin gauges and illuminated steam jets.
+  int u=x-S/5,v=foot-S*7/10,w=2*(S/5);
+  C brew=r==1?0x660f:0xfa83;
+  rect(u-2,v-2,w+4,15,ink);rect(u,v,w,11,0x8c93);
+  rect(u,v,w,2,cream);rect(u+2,v+3,w-4,7,ink);
+  for(int d=-1;d<=1;d+=2){
+   int b=x+d*w/3;
+   rect(b-3,v+4,6,5,brew);dot(b,v+5,cream);
+   rect(b-2,v+11,5,6,ink);rect(b-1,v+11,3,5,gold);
+   for(int j=0;j<(r==2?27:14);j++){
+    int t=(tick/3+j*2)%12;
+    int z=b+d*(t<6?t:12-t);
+    rect(z-2,v-3-j,5,1,r==2?red:blue);
+    rect(z-1,v-3-j,2,1,r==2?gold:cream);
+   }
+  }
+  for(int i=-2;i<=2;i++)rect(x+i*2,v+5,1,4,cream);
+ }
+ if(r==2){
+  int y=foot-S+3;
+  for(int i=-12;i<=12;i++){
+   int a=i<0?-i:i;
+   int h=4+(a>6?a-6:6-a);
+   rect(x+i,y+10-h,1,h+1,ink);rect(x+i,y+10-h,1,h-1,gold);
+  }
+  spark(x,y+5,2,aura);
+ }
+ if(f.link&&!hidden&&!burger){
+  int size=S/3+2,px=x-dir*S/2-(dir<0?size:0),py=foot-size-2-(tick/7)%3;
+  rect(px-2,py-2,size+4,size+4,accents[partnerId/8]);
+  rect(px-1,py-1,size+2,size+2,ink);portrait(partnerId,px,py,size);
+ }
+ if(foil||r){
+  for(int j=0;j<(foil?10:5);j++){
+   int offset=(tick/2+j*23)%S;
+   spark(x+(j%2?1:-1)*(S/3+(j*13)%15),foot-offset,1+(tick/5+j)%3,foil?cream:aura);
+  }
  }
 }
 void logo(const char*s,int mid,int y,int z){
@@ -428,7 +698,7 @@ void fight(){
   if(impact&&i!=who)x-=d*6;
   rect(x-S/3,ground-1,S*2/3,3,ink);
   int hop=team[i].worldId&&phase&&i==who&&fx!=2&&age<10?age*(10-age)/3:0;
-  sprite(team[i].kind,x,ground-((tick/9+i)%2)-hop,i,impact&&i!=who&&age<6,team[i].worldId);
+  hero(team[i],x,ground-((tick/9+i)%2)-hop,i,impact&&i!=who&&age<6);
   if(team[who].worldId&&phase&&fx!=2&&i!=who&&age>=4&&age<14){
    const C crumb[]={0x92c5,gold,0xff47,blue,cream,cream,red,0xff43};
    for(int j=0;j<9;j++){
@@ -444,9 +714,9 @@ void fight(){
   }
   if(phase&&fx!=2&&i!=who&&age>=4){
    int cy=ground-S/2;
-   C c=fx?tint[team[who].e]:gold;
+   C c=fx?tint[strikeElement]:gold;
    if(fx&&age<15){
-    int e=team[who].e;
+    int e=strikeElement;
     for(int n=-3;n<=3;n++){
      int reach=(age-3)*(5+(n*n%5));
      if(reach>S-1)reach=S-1;
@@ -463,7 +733,7 @@ void fight(){
    if(age<12){
     for(int j=-24;j<=24;j++){
      int dx=j*d,dy=j;
-     if(fx&&team[who].e==3)dx=(j*7&15)-8;
+     if(fx&&strikeElement==3)dx=(j*7&15)-8;
      rect(x+dx,cy+dy,4,1,c);dot(x+dx+1,cy+dy,cream);
     }
     for(int j=0;j<16;j++)spark(x+(int(j*43%17)-8)*(age-3)/2,cy+(j*29%19-9)*(age-3)/2,2,c);
@@ -500,7 +770,7 @@ void fight(){
    center(x,y,labels[j],chosen==j?ink:j==1&&team[0].gems<3?blue:cream);
   }
  }else{
-  print(5,y,team[who].name,gold);center(mid,y,fx==1?(moveName(team[who])):fx==2?"GUARD":"STRIKE");
+  print(5,y,length(team[who].name)>9?"HYBRID":team[who].name,gold);center(mid,y,fx==1?(moveName(team[who])):fx==2?"GUARD":"STRIKE");
   if(critical)print(W-36,y,"CRIT!",red);else if(fx!=2&&blocked[1-who])print(W-36,y,"BLOCK",blue);
  }
 }
@@ -508,7 +778,7 @@ void draw(){
  int m=W/2,h=H/2;
  rect(0,0,W,H,ink);
  int a=arena();
- int shown=scene==Picker?selection:world;
+ int shown=scene==Dex?dexId/8:scene==Picker?selection:world;
  if(shown>=2){
   int stageMap[]={0,1,2,4,3};
   int bg=(shown-2)*5+(shown==5?a:stageMap[a]);
@@ -539,7 +809,55 @@ void draw(){
   if((tick+i*17)%45<4)spark(x,y,2,gold);else dot(x,y,gold);
  }
  int bob=(tick/9)%2;
- if(scene==Picker){
+ if(scene==Dex){
+  int w=dexId/8,k=dexId%8,total=0;
+  auto known=[](int id){return journal.champ[id]||((worldPtr(id/8)->seen>>(id%8))&1);};
+  for(int i=0;i<48;i++)if(known(i))total++;
+  print(5,4,"BARCODEDEX",gold);center(m,4,titles[w],accents[w]);
+  print(W-41,4,num(total),mint);print(W-26,4,"/48",mint);
+  int tile=W==240?29:38,left=W-4*tile-9,top=h-tile-3;
+  box(left-5,top-5,4*tile+10,tile*2+22);
+  for(int i=0;i<8;i++){
+   int id=w*8+i,x=left+i%4*tile,y=top+i/4*tile;
+   rect(x,y,tile-1,tile-1,k==i?gold:shade);
+   rect(x+1,y+1,tile-3,tile-3,k==i?0x31ad:ink);
+   portrait(id,x+2,y+2,tile-5,!known(id));
+   if(journal.stars[id])spark(x+tile-6,y+4,3,gold);
+  }
+  U seed=showStar?journal.stars[dexId]:journal.champ[dexId];
+  Fighter f=summon(seed?seed:1,w);dress(f,k);
+  if(seed)develop(f,partner(f));
+  int cx=(left-5)/2;
+  hero(f,cx,ground-bob,false,false,!known(dexId));
+  rect(cx-51,ground-1,102,11,ink);
+  center(cx,ground+1,known(dexId)?typeName(f):"UNDISCOVERED",known(dexId)?gold:blue);
+  int y=top+tile*2+2,x=left+tile*2;
+  if(seed){
+   print(left+3,y,"LV",mint);print(left+19,y,num(1+xpOf(f)/6));
+   print(left+38,y,shiny(seed,w)?"SHINY":f.link?"FUSED":f.form==2?"ASCENDED":f.form?"EVOLVED":"FOUND",gold);
+   if(journal.stars[dexId])print(left+tile*4-16,y,"S",mint);
+  }else center(x,y,known(dexId)?"RESCAN TO USE":"SCAN TO REVEAL",mint);
+  center(m,H-10,"A/D PICK  W WORLD  S SHINY  ENTER USE");
+ }else if(scene==Forge){
+  center(m,4,"- FUSION FORGE -",gold);
+  if(linkId<0){
+   box(m-107,h-27,214,55);center(m,h-16,"NO PARTNER YET",gold);
+   center(m,h-3,"SUMMON A CHAMPION IN ANOTHER");
+   center(m,h+10,"WORLD THEN RETURN HERE",mint);
+   center(m,H-10,"ESC BACK");
+  }else{
+   Fighter f=summon(team[0].seed);develop(f,linkId);
+   hero(f,W/4-4,ground-bob);
+   int x=m+52;box(x-61,h-42,122,87);
+   center(x,h-34,idOf(f)==9&&linkId==40?"BURGERSAURUS":f.name,gold);
+   center(x,h-21,typeName(f));center(x,h-11,"+",mint);
+   Fighter donor=summon(journal.champ[linkId],linkId/8);dress(donor,linkId%8);
+   print(x-51,h-1,typeName(donor),accents[linkId/8]);print(x+19,h-1,element[donor.e],tint[donor.e]);center(x,h+10,titles[linkId/8],blue);
+   center(x,h+26,moveName(f),gold);
+   center(m,H-10,"A/D PARTNER   ENTER FUSE   U UNLINK");
+  }
+ }
+ else if(scene==Picker){
   center(m,4,previous==Home?"CHOOSE YOUR WORLD":"CHOOSE RIVAL WORLD",accents[selection]);
   int bx=W-132;
   box(bx,h-46,125,92);
@@ -556,7 +874,7 @@ void draw(){
   sprite(0,S/2+2,ground-bob,false);sprite(1,W-S/2-2,ground-1+bob,true);
   logo("BARCODE",m,Y+9,W==240?3:4);logo("QUEST",m,Y+(W==240?36:43),W==240?4:5);
   box(m-48,ground-7,96,19);center(m,ground-1,notice?"ROSTER EMPTY":"> ENTER START",bob?cream:gold);
-  center(m,H-10,"W WORLDS  2 DUEL  R LIST  H HELP  C RGB",mint);
+  center(m,H-10,"W WORLD B DEX 2 PVP R LIST H HELP C RGB",mint);
 #ifdef ZERO
   if(world==1){
    print(5,4,online==1?"O NET ON":"O NET OFF",gold);
@@ -584,24 +902,33 @@ void draw(){
   }else center(m,h+34,reading?"ENTER CANCEL":"OR TYPE DIGITS",cream);
   center(m,H-10,scene==Gate&&!duo?"T TOWER     X RANDOM":"X RANDOM    ESC BACK",mint);
  }else if(scene==Profile||scene==Album){
-  Fighter f=scene==Album?summon(book.seeds[pos]):team[0];
+  Fighter f=scene==Album?trained(book.seeds[pos]):team[0];
   center(m,4,scene==Album?"- ROSTER -":duo?"- PLAYER 1 -":"- CHAMPION -",gold);
   if(scene==Album){print(5,4,num(pos+1));print(24,4,"/");print(32,4,num(book.count));}
-  sprite(f.kind,W/4-3,ground-bob,false);
+  hero(f,W/4-3,ground-bob);
+  if(!duo){
+   int xp=xpOf(f);
+   print(W-52,4,"LV",mint);print(W-34,4,num(1+xp/6),cream);
+   rect(W-20,5,18,5,shade);rect(W-20,5,xp==54?18:(xp%6)*3,5,gold);
+  }
   int x=m-10;box(x,h-42,124,87);
-  center(x+62,h-34,f.name,f.rare?gold:cream,2);
+  center(x+62,h-34,f.name,f.link?mint:f.rare?gold:cream,length(f.name)>9?1:2);
   print(x+9,h-14,typeName(f),mint);print(x+78,h-14,element[f.e],tint[f.e]);
   rect(x+9,h-4,106,1,shade);
   print(x+9,h+2,"HP    AT   DF   SP",gold);
   print(x+9,h+13,num(f.hp));print(x+45,h+13,num(f.at));print(x+75,h+13,num(f.df));print(x+105,h+13,num(f.sp));
   center(x+62,h+29,moveName(f),tint[f.e]);
-  if(f.rare){rect(W/4-24,ground,43,10,ink);center(W/4-3,ground+1,"RARE!",gold);}
-  center(m,H-10,scene==Album?"A/D BROWSE    ENTER PICK":duo?"ENTER THEN PASS TO PLAYER 2":"ENTER CHALLENGE    ESC HOME");
+  int cx=W/4-3;
+  if(f.rare||shiny(f.seed,f.worldId)||f.form||f.link){
+   rect(cx-52,ground-2,104,12,ink);
+   center(cx,ground,shiny(f.seed,f.worldId)?(f.rare?"SHINY RARE":"SHINY"):f.link?"FUSION":f.form==2?"ASCENDED":f.form?"EVOLVED":"RARE!",gold);
+  }
+  center(m,H-10,scene==Album?"A/D BROWSE    ENTER PICK":duo?"ENTER THEN PASS TO PLAYER 2":"F FUSE   ENTER CHALLENGE   ESC HOME");
  }else if(scene==Fight)fight();
  else if(scene==Result&&duo){
   int w=score[0]+score[1]&&team[1].life?1:0;bool over=score[w]==2;
   center(m,4,"- DUEL -",gold);
-  sprite(team[w].kind,W/4-4,ground-bob,false,false,team[w].worldId);
+  hero(team[w],W/4-4,ground-bob);
   box(m-12,h-36,126,76);int x=m+51;
   center(x,h-26,w?"PLAYER 2":"PLAYER 1",gold,2);
   char s[]="WINS ROUND 1",t[]="ROUNDS  0-0";
@@ -617,11 +944,16 @@ void draw(){
  }else if(scene==Result){
   bool won=team[0].life;
   center(m,4,stage?titles[world]:"- DUEL -",gold);
-  sprite(team[!won].kind,W/4-4,ground-bob,false,false,team[!won].worldId);
+  Fighter victor=won||evolved?trained(team[0].seed):team[1];
+  hero(victor,W/4-4,ground-bob);
   box(m-12,h-36,126,76);int x=m+51;
   center(x,h-26,won?(stage==5?"CROWNED":"VICTORY"):"DEFEAT",won?gold:red,2);
-  print(x-46,h-3,"WINS");print(x-9,h-3,num(book.wins));
-  print(x-46,h+9,stage?"FLOOR":"LEVEL");print(x-9,h+9,num(stage?stage:1+book.wins/3));
+  int xp=xpOf(team[0]);
+  print(x-48,h-4,"LV",mint);print(x-29,h-4,num(1+xp/6));
+  print(x+4,h-4,xpGain==3?"+3 XP":xpGain?"+1 XP":"MAX",gold);
+  rect(x-48,h+6,96,3,shade);rect(x-48,h+6,xp==54?96:16*(xp%6),3,mint);
+  if(evolved||leveled)center(x,h+13,evolved?"EVOLUTION!":"LEVEL UP!",gold);
+  else{print(x-35,h+13,stage?"FLOOR":"WINS");print(x+12,h+13,num(stage?stage:book.wins));}
   center(x,h+24,stage?"R RESTART":"R REMATCH",mint);
   center(m,H-10,stage&&stage<5&&won?"ENTER NEXT FLOOR":"ENTER NEW RIVAL");
  }else{
@@ -630,7 +962,7 @@ void draw(){
   center(m,h-27,"A HIT   D GUARD   BOTH +1 GEM");
   center(m,h-16,"S SPECIAL   3 GEMS   DOUBLE HIT");
   center(m,h-5,"GUARD FIRST   TAKE HALF DAMAGE");
-  center(m,h+6,"BEAT FIVE FLOORS FOR A CROWN",gold);
+  center(m,h+6,"B DEX   F FUSE ON PROFILE",gold);
   center(m,h+17,"2P DUEL   ASD / JKL   BEST OF 3",blue);
   print(m-77,h+32,"BEST");print(m-45,h+32,num(book.best));print(m+6,h+32,"CROWNS");print(m+52,h+32,num(book.crowns));
   center(m,H-10,"ENTER RETURN");
@@ -685,7 +1017,7 @@ void applyMatch(U seed,int k){
  int j=nextKind++%128;
  knownSeeds[j]=seed;knownKinds[j]=k;
  if(scene==Profile||scene==Gate){
-  if(team[0].worldId==1&&team[0].seed==seed)dress(team[0],k);
+  if(team[0].worldId==1&&team[0].seed==seed){team[0]=trained(seed);discover(team[0]);book.seen|=1u<<k;dirty=true;}
  }
 }
 #endif

@@ -61,6 +61,20 @@ A attacks. D guards first and halves incoming damage. Each adds one gem. S spend
 
 Press 2 on the title. Player 1 summons, presses Enter and passes the Cardputer over for player 2 to summon. Then share the keyboard: player 1 uses A, S and D for hit, special and guard, and player 2 uses J, K and L. Picks stay hidden behind READY! until both are in. Best of three rounds. R starts a rematch and the screen keeps count of duels won. Duels do not change your solo wins.
 
+## BarcodeDex and solo progression
+
+Press **B** on the title screen to browse 48 species. Use **A/D** to move, **W** or **1–6** to change worlds, **S** to toggle a collected shiny, and **Enter** to play. Silhouettes are undiscovered. Older discoveries without a saved champion need one more scan. The Dex keeps the most trained champion and the first shiny per species. The separate roster still holds 24 recent champions per world.
+
+- **Levels** follow each barcode in its own world. Finish a solo battle for 3 XP on a win or 1 XP on a loss. Each 6 XP increases the level, up to level 10. The gold meter fills toward your next level. Leaving early earns nothing.
+- **Evolution** happens automatically at levels 3 and 6. Each form has a new name and stat bonuses. Crystal wings and a crown mark the two stages. Try training the coffee cup into Brewbot and Lavabrew.
+- **Shinies** have an alternate palette and animated sparkles. Each barcode has about a 1 in 64 chance per world. Repeating that code gives the same result. Shininess is independent of rarity.
+- **Fusion** opens with **F** on a solo champion profile. Pick a discovery from another world with **A/D**, then press **Enter**. Your special gains power and the partner's attack sound. It uses the stronger element against the rival. Press **F**, then **U** to unlink. Both creatures keep their experience.
+- **Two-player duels** use base stats and award no XP. Both players can still show off shinies.
+
+Try **BurgerSaurus**. Choose Jurassic Chaos with **W 6** and summon **1007**. Return home with Esc, choose Everyday Mayhem with **W 2**, and summon **1001**. Press **F**, choose T. rex and press **Enter**. Earn three gems, then use **S** for Burger Blitz.
+
+The archive stores 240 training records. When full, it can reuse a record only if that champion is outside both the roster and Dex. The original save format and barcode rolls are unchanged.
+
 ## Choose a world
 
 Press **W** at the title, then **1–6**. You can also preview with **A/D** and confirm with **Enter**. **M** cycles through the worlds. Choose again at the empty rival prompt to change just the opponent. Try a coffee cup against a T. rex by choosing world 2, entering 1007, confirming your fighter, then choosing world 6 and entering 1007 again.

@@ -10,7 +10,7 @@ cmp BarcodeQuest-ADV/BarcodeQuestADV/worldfx.h BarcodeQuest-Zero/engine/worldfx.
 for target in adv zero; do
   flags=(-IBarcodeQuest-ADV/BarcodeQuestADV)
   if [ "$target" = zero ]; then flags=(-DZERO -IBarcodeQuest-Zero/engine); fi
-  for suite in tests compare duel combat themes worlds; do
+  for suite in tests compare duel combat themes worlds progression; do
     g++ -std=c++17 -O2 "${flags[@]}" tests/$suite.cpp -o "$work/test"
     (cd "$work" && ./test)
   done

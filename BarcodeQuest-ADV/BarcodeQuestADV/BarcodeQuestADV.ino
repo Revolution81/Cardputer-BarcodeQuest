@@ -18,6 +18,9 @@ void setup(){
   saves.getBytes(saveNames[i],quest::worldPtr(i),sizeof quest::book);
  quest::restoreTheme(saves.getUChar("world",saves.getBool("mayhem",false)?1:0));
  quest::validate();
+ if(saves.getBytesLength("dex1")==sizeof quest::journal)
+  saves.getBytes("dex1",&quest::journal,sizeof quest::journal);
+ quest::restoreArchive();
  quest::randomize(esp_random());
  M5Cardputer.Speaker.setVolume(55);
 }
@@ -42,6 +45,7 @@ void loop(){
  if(quest::changed()){
   saves.putBytes(saveNames[quest::theme()],&quest::book,sizeof quest::book);
   saves.putUChar("world",quest::theme());
+  saves.putBytes("dex1",&quest::journal,sizeof quest::journal);
  }
  if(millis()-lastFrame<40){delay(1);return;}
  lastFrame=millis();

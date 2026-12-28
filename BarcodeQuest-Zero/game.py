@@ -24,6 +24,7 @@ g.worldPtr.restype=g.pantryPtr.restype=g.eclipsePtr.restype=C.c_void_p
 g.pendingGtin.restype=C.c_char_p
 g.takeSeed.restype=C.c_uint32
 g.applyMatch.argtypes=[C.c_uint32,C.c_int]
+g.archivePtr.restype=C.c_void_p
 cache={}
 if save.exists() and not args.test:
     try:
@@ -35,6 +36,11 @@ if save.exists() and not args.test:
             except (ValueError,TypeError):
                 print('Invalid world save',name)
         g.validate()
+        try:
+            raw=bytes.fromhex(record.get('dex',''))
+            if len(raw)==g.archiveSize(): C.memmove(g.archivePtr(),raw,len(raw))
+        except (TypeError,ValueError):
+            print('Invalid Dex record')
         mode=record.get('theme',0)
         if type(mode) is int and 0<=mode<6:g.restoreTheme(mode)
         for key,kind in list(record.get('matches',{}).items())[-128:]:
@@ -42,9 +48,10 @@ if save.exists() and not args.test:
     except (ValueError,KeyError,TypeError,OSError,AttributeError):
         print('Could not read save')
 matches=Matches(g,cache)
+g.restoreArchive()
 def save_game():
     record={name:C.string_at(g.worldPtr(i),g.dataSize()).hex() for i,name in enumerate(slots)}
-    record.update(theme=g.theme(),matches=cache)
+    record.update(theme=g.theme(),matches=cache,dex=C.string_at(g.archivePtr(),g.archiveSize()).hex())
     tmp=save.with_suffix('.tmp')
     tmp.write_text(json.dumps(record))
     tmp.replace(save)
@@ -164,7 +171,7 @@ try:
             if event.type==pg.KEYDOWN:
                 k={pg.K_LEFT:44,pg.K_RIGHT:47,pg.K_UP:59,pg.K_DOWN:46,pg.K_KP_ENTER:13}.get(event.key,event.key)
                 keys.append(ord(event.unicode) if event.unicode else k)
-        if keypad:keys.extend(keypad.read(arrows=g.state() in (2,5)))
+        if keypad:keys.extend(keypad.read(arrows=g.state() in (2,5,9,10)))
         if old and select.select([0],[],[],0)[0]:
             buf=os.read(0,128)
             for a,b in zip(b'ABCD',b';./,'):buf=buf.replace(b'\x1b['+bytes([a]),bytes([b]))

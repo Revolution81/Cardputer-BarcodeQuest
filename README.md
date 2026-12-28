@@ -4,6 +4,22 @@ Scan a barcode to summon a champion. All 48 fighters and 30 stages work offline.
 
 ![A battle from each world](Six-Worlds.png)
 
+![BarcodeDex, Fusion Forge, shiny and evolved champions](BarcodeDex.png)
+
+## BarcodeDex and solo progression
+
+Press **B** on the title screen to browse 48 species. Use **A/D** to move, **W** or **1–6** to change worlds, **S** to toggle a collected shiny, and **Enter** to play. Silhouettes are undiscovered. Older discoveries without a saved champion need one more scan. The Dex keeps the most trained champion and the first shiny per species. The separate roster still holds 24 recent champions per world.
+
+- **Levels** follow each barcode in its own world. Finish a solo battle for 3 XP on a win or 1 XP on a loss. Each 6 XP increases the level, up to level 10. The gold meter fills toward your next level. Leaving early earns nothing.
+- **Evolution** happens automatically at levels 3 and 6. Each form has a new name and stat bonuses. Crystal wings and a crown mark the two stages. Try training the coffee cup into Brewbot and Lavabrew.
+- **Shinies** have an alternate palette and animated sparkles. Each barcode has about a 1 in 64 chance per world. Repeating that code gives the same result. Shininess is independent of rarity.
+- **Fusion** opens with **F** on a solo champion profile. Pick a discovery from another world with **A/D**, then press **Enter**. Your special gains power and the partner's attack sound. It uses the stronger element against the rival. Press **F**, then **U** to unlink. Both creatures keep their experience.
+- **Two-player duels** use base stats and award no XP. Both players can still show off shinies.
+
+Try **BurgerSaurus**. Choose Jurassic Chaos with **W 6** and summon **1007**. Return home with Esc, choose Everyday Mayhem with **W 2**, and summon **1001**. Press **F**, choose T. rex and press **Enter**. Earn three gems, then use **S** for Burger Blitz.
+
+The archive stores 240 training records. When full, it can reuse a record only if that champion is outside both the roster and Dex. The original save format and barcode rolls are unchanged.
+
 ## Choose a world
 
 Press **W** at the title, then **1–6**. You can also preview with **A/D** and confirm with **Enter**. **M** cycles through the worlds. Choose again at the empty rival prompt to change just the opponent. Try a coffee cup against a T. rex by choosing world 2, entering 1007, confirming your fighter, then choosing world 6 and entering 1007 again.
@@ -34,7 +50,7 @@ Try a boxing coffee mug against a cheeseburger. On the empty rival screen, press
 | 1015 | Hot sauce | Scoville Strike |
 | 1011 | Banana | Slipstream |
 
-Codes generate the same stats in all six worlds. The Zero can optionally use [Open Food Facts](https://world.openfoodfacts.org/) to match real grocery categories. Press **O**, then **Y** on the Mayhem title to send eligible numeric product codes for this session. Matches change a fighter’s form and sound without changing stats. See the [Zero guide](BarcodeQuest-Zero/README.md) for privacy and caching details.
+Codes generate the same base stats in all six worlds. The Zero can optionally use [Open Food Facts](https://world.openfoodfacts.org/) to match real grocery categories. Press **O**, then **Y** on the Mayhem title to send eligible numeric product codes for this session. Matches change a fighter’s form and sound without changing stats. See the [Zero guide](BarcodeQuest-Zero/README.md) for privacy and caching details.
 
 ## The Eclipse Keep
 
@@ -47,7 +63,7 @@ Codes generate the same stats in all six worlds. The Zero can optionally use [Op
 | Cardputer ADV · 240×135 | M5Stack U173 over Grove I²C | [ADV firmware and source](https://github.com/Revolution81/Cardputer-BarcodeQuest/raw/refs/heads/zero-dev/downloads/BarcodeQuest-ADV-U173.zip) | [ADV instructions](BarcodeQuest-ADV/README.md) |
 | Cardputer Zero · 320×170 | Built-in IMX219 camera | [Zero game and installer](https://github.com/Revolution81/Cardputer-BarcodeQuest/raw/refs/heads/zero-dev/downloads/BarcodeQuest-Zero-Camera.zip) | [Zero instructions](BarcodeQuest-Zero/README.md) |
 
-**ADV owners** — Use [ADV-U173-app.bin](BarcodeQuest-ADV/ADV-U173-app.bin) only with a compatible loader and a slot of at least 2,243,472 bytes. This build uses Huge APP (3 MB). The merged image is for standalone installation and can overwrite your launcher and saves. Back up first.
+**ADV owners** — Use [ADV-U173-app.bin](BarcodeQuest-ADV/ADV-U173-app.bin) only with a compatible loader and a slot of at least 2,253,440 bytes. This build uses Huge APP (3 MB). The merged image is for standalone installation and can overwrite your launcher and saves. Back up first.
 
 **Zero owners** — Follow the [Zero instructions](BarcodeQuest-Zero/README.md) to install with git. That adds home screen icons for playing and updating. The Lite model lacks the built-in camera.
 
