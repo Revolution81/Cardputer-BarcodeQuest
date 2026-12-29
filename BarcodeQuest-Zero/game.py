@@ -38,7 +38,7 @@ if save.exists() and not args.test:
         g.validate()
         try:
             raw=bytes.fromhex(record.get('dex',''))
-            if len(raw)==g.archiveSize(): C.memmove(g.archivePtr(),raw,len(raw))
+            if len(raw) in (2308,g.archiveSize()): C.memmove(g.archivePtr(),raw,len(raw))
         except (TypeError,ValueError):
             print('Invalid Dex record')
         mode=record.get('theme',0)
@@ -49,6 +49,7 @@ if save.exists() and not args.test:
         print('Could not read save')
 matches=Matches(g,cache)
 g.restoreArchive()
+g.setDay(int(time.time()//86400))
 def save_game():
     record={name:C.string_at(g.worldPtr(i),g.dataSize()).hex() for i,name in enumerate(slots)}
     record.update(theme=g.theme(),matches=cache,dex=C.string_at(g.archivePtr(),g.archiveSize()).hex())
@@ -188,6 +189,7 @@ try:
             token,code=results.get()
             if job is token and g.scanning():
                 if not code or not g.submitCode(code,len(code)):g.failed()
+        if g.state()==0:g.setDay(int(time.time()//86400))
         g.step()
         if matches.poll() | g.changed():save_game()
         effect=g.audioEvent()

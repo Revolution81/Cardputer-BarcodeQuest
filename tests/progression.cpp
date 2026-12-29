@@ -73,10 +73,10 @@ int main(){
   assert(f.link==b+1&&strlen(f.name)<=12&&strlen(moveName(f))<=16);
  }
  static_assert(sizeof(forgeIdx)==61*S*S);
- bool used[61]={},covered[48]={};
+ bool used[186]={},covered[48]={};
  for(auto &r:recipes){
   assert(r.a/8!=r.b/8&&recipe(r.b,r.a)==&r&&recipe(r.a,r.b)==&r);
-  assert(r.tile>=0&&r.tile<61&&!used[r.tile]);
+  assert(r.tile>=0&&r.tile<186&&!used[r.tile]);
   used[r.tile]=covered[r.a]=covered[r.b]=true;
   for(int id:{r.a,r.b}){
    auto f=summon(1,id/8);dress(f,id%8);develop(f,id==r.a?r.b:r.a);
@@ -93,7 +93,8 @@ int main(){
    }else assert(tile==-1);
   }
  }
- for(bool seen:used)assert(seen);
+ for(int i=0;i<186;i++)assert(used[i]==(i<61||i>=86));
  journal.records[0]={1,255,255,255,0};restoreArchive();assert(!journal.records[0].seed);
  puts("Dex, shiny recall, fusion, solo progression, fair duels and legacy migration OK");
+ return 0;
 }

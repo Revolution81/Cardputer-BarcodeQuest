@@ -18,8 +18,9 @@ void setup(){
   saves.getBytes(saveNames[i],quest::worldPtr(i),sizeof quest::book);
  quest::restoreTheme(saves.getUChar("world",saves.getBool("mayhem",false)?1:0));
  quest::validate();
- if(saves.getBytesLength("dex1")==sizeof quest::journal)
-  saves.getBytes("dex1",&quest::journal,sizeof quest::journal);
+ auto savedSize=saves.getBytesLength("dex1");
+ if(savedSize==2308||savedSize==sizeof quest::journal)
+  saves.getBytes("dex1",&quest::journal,savedSize);
  quest::restoreArchive();
  quest::randomize(esp_random());
  M5Cardputer.Speaker.setVolume(55);

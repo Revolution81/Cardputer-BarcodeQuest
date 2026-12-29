@@ -13,6 +13,7 @@ using C=uint16_t;
 #include "worlds.h"
 #include "worldfx.h"
 #include "forge.h"
+#include "league.h"
 constexpr int worldCount=6;
 int world=0,guest=0;
 const char* titles[]={"ECLIPSE KEEP","EVERYDAY MAYHEM","FARMAGEDDON","OCEAN ODDITIES","CYBER CITY","JURASSIC CHAOS"};
@@ -97,8 +98,8 @@ const char* trick[]={"ESPRESSO BLAST","PATTY SLAM","SALT STORM","FIZZ CANNON","C
 struct Fighter{
  int worldId;
  U seed;
- char name[13];
- int e,rare,hp,at,df,sp,kind,life,gems,form,link;
+ char name[14];
+ int e,rare,hp,at,df,sp,kind,life,gems,form,link,skin,path;
 };
 #ifdef ZERO
 // Optional product matches are cosmetic only. Key by seed and keep no barcode text.
@@ -162,15 +163,128 @@ constexpr Recipe recipes[]={
  {31,46,57,"CLAWCLUB","ARMOR CRACK"},
  {34,43,58,"AEROBYTE","ROTOR DIVE"},
  {35,44,59,"STEGOWOLF","CRYSTAL HOWL"},
- {1,32,60,"GEARDRAKE","FURNACE BREATH"}
+ {1,32,60,"GEARDRAKE","FURNACE BREATH"},
+ {1,8,86,"CAPPUCCIDRAK","ESPRESSO INFERNO"},
+ {13,40,87,"WIPEOUTREX","JURASSIC FLUSH"},
+ {15,24,88,"BANANACONDA","PEEL AMBUSH"},
+ {0,9,89,"SIRLOIN","QUARTER POUNDER"},
+ {17,28,90,"FARMAGEDDON","EIGHT WHEELS"},
+ {3,12,91,"LACTOPLASM","DAIRY POSSESSION"},
+ {14,1,92,"SCOVILLAIN","MOLTEN GEYSER"},
+ {0,10,93,"CHIPVALOR","CHIPVALOR BURST"},
+ {0,11,94,"FIZZLANCE","FIZZLANCE RAID"},
+ {0,12,95,"MILKWARD","MILKWARD STORM"},
+ {0,13,96,"ROLLPALADIN","ROLLPALADI RUSH"},
+ {0,14,97,"JALAKNIGHT","JALAKNIGHT BASH"},
+ {0,15,98,"PEELADIN","PEELADIN BURST"},
+ {1,10,99,"CRISPWING","CRISPWING RAID"},
+ {1,11,100,"POPDRAKE","POPDRAKE STORM"},
+ {1,12,101,"DAIRYWYRM","DAIRYWYRM RUSH"},
+ {1,13,102,"ROLLWYRM","ROLLWYRM BASH"},
+ {1,15,103,"SPLITFIRE","SPLITFIRE BURST"},
+ {2,8,104,"JAVAJELLY","JAVAJELLY RAID"},
+ {2,9,105,"BUNBLOB","BUNBLOB STORM"},
+ {2,10,106,"CRUNCHGOO","CRUNCHGOO RUSH"},
+ {2,11,107,"FIZZOOZE","FIZZOOZE BASH"},
+ {2,12,108,"CURDLE","CURDLE BURST"},
+ {2,13,109,"PLYSLIME","PLYSLIME RAID"},
+ {2,15,110,"BANANGO","BANANGO STORM"},
+ {0,17,111,"PLOWGUARD","PLOWGUARD RUSH"},
+ {0,18,112,"HAYHELM","HAYHELM BASH"},
+ {0,19,113,"ROOTKNIGHT","ROOTKNIGHT BURST"},
+ {0,20,114,"BULLWARK","BULLWARK RAID"},
+ {0,22,115,"RAMSQUIRE","RAMSQUIRE STORM"},
+ {0,23,116,"CORNEL","CORNEL RUSH"},
+ {1,16,117,"DAWNDRAKE","DAWNDRAKE BASH"},
+ {1,17,118,"PLOWDRAKE","PLOWDRAKE BURST"},
+ {1,18,119,"HAYDRAKE","HAYDRAKE RAID"},
+ {1,19,120,"ROOTWYRM","ROOTWYRM STORM"},
+ {1,20,121,"TOROFIRE","TOROFIRE RUSH"},
+ {1,21,122,"OINKFERNO","OINKFERNO BASH"},
+ {1,22,123,"RAMDRAKE","RAMDRAKE BURST"},
+ {1,23,124,"COBRAKE","COBRAKE RAID"},
+ {2,16,125,"YOLKOOZE","YOLKOOZE STORM"},
+ {2,17,126,"MUDMOTOR","MUDMOTOR RUSH"},
+ {2,18,127,"HAYGEL","HAYGEL BASH"},
+ {2,19,128,"ROOTJELLY","ROOTJELLY BURST"},
+ {2,20,129,"GOOX","GOOX RAID"},
+ {2,21,130,"PIGPUDDLE","PIGPUDDLE STORM"},
+ {2,22,131,"RAMGUM","RAMGUM RUSH"},
+ {2,23,132,"CORNGOO","CORNGOO BASH"},
+ {3,16,133,"BOOCLOCK","BOOCLOCK BURST"},
+ {3,17,134,"HAUNTVEST","HAUNTVEST RAID"},
+ {3,18,135,"STRAWIGHT","STRAWIGHT STORM"},
+ {0,24,136,"FINLANCE","FINLANCE RUSH"},
+ {0,25,137,"CLANKRAB","CLANKRAB BASH"},
+ {0,26,138,"JELLYWARD","JELLYWARD BURST"},
+ {0,27,139,"SHELLSHIELD","SHELLSHIEL RAID"},
+ {0,28,140,"OCTOGUARD","OCTOGUARD STORM"},
+ {0,29,141,"SPIKELANCE","SPIKELANCE RUSH"},
+ {0,30,142,"REEFRIDER","REEFRIDER BASH"},
+ {0,31,143,"LOBSTAR","LOBSTAR BURST"},
+ {1,25,144,"CLAWDRAKE","CLAWDRAKE RAID"},
+ {1,26,145,"JELLYWYRM","JELLYWYRM STORM"},
+ {1,27,146,"SHELLDRAKE","SHELLDRAKE RUSH"},
+ {1,28,147,"INKFERNO","INKFERNO BASH"},
+ {1,29,148,"PUFFDRAKE","PUFFDRAKE BURST"},
+ {1,31,149,"LAVACLAW","LAVACLAW RAID"},
+ {2,24,150,"FINSLIME","FINSLIME STORM"},
+ {2,25,151,"CRABCAKE","CRABCAKE RUSH"},
+ {2,27,152,"GELTURTLE","GELTURTLE BASH"},
+ {2,28,153,"INKBLOB","INKBLOB BURST"},
+ {2,29,154,"PUFFGUM","PUFFGUM RAID"},
+ {2,30,155,"SEAGEL","SEAGEL STORM"},
+ {2,31,156,"CLAWGOO","CLAWGOO RUSH"},
+ {3,24,157,"SHARKSHADE","SHARKSHADE BASH"},
+ {3,25,158,"BOOCRAB","BOOCRAB BURST"},
+ {3,26,159,"GLOWGHOST","GLOWGHOST RAID"},
+ {3,28,160,"SPECTROPOD","SPECTROPOD STORM"},
+ {0,33,161,"SIRTOAST","SIRTOAST RUSH"},
+ {0,34,162,"SKYGUARD","SKYGUARD BASH"},
+ {0,35,163,"WOLFGUARD","WOLFGUARD BURST"},
+ {0,36,164,"BYTEKNIGHT","BYTEKNIGHT RAID"},
+ {0,37,165,"SAWSQUIRE","SAWSQUIRE STORM"},
+ {0,38,166,"COINGUARD","COINGUARD RUSH"},
+ {0,39,167,"NIGHTBLADE","NIGHTBLADE BASH"},
+ {1,33,168,"TOASTWYRM","TOASTWYRM BURST"},
+ {1,34,169,"SKYDRAKE","SKYDRAKE RAID"},
+ {1,35,170,"WOLFDRAKE","WOLFDRAKE STORM"},
+ {1,36,171,"BUGDRAKE","BUGDRAKE RUSH"},
+ {1,37,172,"SAURSAW","SAURSAW BASH"},
+ {1,38,173,"VENDRAKE","VENDRAKE BURST"},
+ {1,39,174,"SHINOBURN","SHINOBURN RAID"},
+ {2,32,175,"GOOBOT","GOOBOT STORM"},
+ {2,33,176,"JAMSLIME","JAMSLIME RUSH"},
+ {2,34,177,"HOVERGEL","HOVERGEL BASH"},
+ {2,35,178,"WOLFGOO","WOLFGOO BURST"},
+ {2,36,179,"GLITCHGEL","GLITCHGEL RAID"},
+ {2,37,180,"SAWGOO","SAWGOO STORM"},
+ {2,38,181,"COINOOZE","COINOOZE RUSH"},
+ {2,39,182,"SLIMJITSU","SLIMJITSU BASH"},
+ {3,32,183,"BOOTERROR","BOOTERROR BURST"},
+ {3,33,184,"GHOSTTOAST","GHOSTTOAST RAID"},
+ {3,34,185,"HAUNTDRONE","HAUNTDRONE STORM"}
 };
 const Recipe* recipe(int a,int b){
  if(b<0)return nullptr;
  for(const auto &r:recipes)if((r.a==a&&r.b==b)||(r.a==b&&r.b==a))return &r;
  return nullptr;
 }
+constexpr int recipeCount=sizeof(recipes)/sizeof(*recipes);
+const char *eliteNames[]={"DUSK EMPEROR","TRIPLE THREAT","IRON HARVEST","ABYSS KING","MAINFRAME","LAVA REX","TOTALITY",
+ "SOLARIS","HALO DONUT","AURORA","PRISM TIDE","LASERFANG","AMBERBONE"};
+const char *eliteMoves[]={"OBSIDIAN EDGE","MELTDOWN","STEEL REAP","MAELSTROM","BLACKOUT","LAVA QUAKE","ECLIPSE",
+ "PHOENIX DAWN","SUGAR NOVA","STAR ANTLERS","PRISM SURGE","LASER ROAR","FOSSIL FALL"};
+void renameFighter(Fighter &f,const char *n){
+ int i=0;while(n[i]&&i<13){f.name[i]=n[i];i++;}f.name[i]=0;
+}
+void elite(Fighter &f,int id){
+ f.skin=id+1;renameFighter(f,eliteNames[id]);f.rare=1;
+}
 int customTile(const Fighter &f){
+ if(f.skin)return 60+f.skin;
  int id=f.worldId*8+f.kind;
+ if(f.path&&f.form&&!f.link&&id<12)return 74+id;
  if(auto r=recipe(id,f.link-1))return r->tile;
  if(f.form){
   if(id==8)return f.form;
@@ -180,6 +294,7 @@ int customTile(const Fighter &f){
  return -1;
 }
 const char* moveName(const Fighter &f){
+ if(f.skin)return eliteMoves[f.skin-1];
  if(f.link){
   int id=f.link-1;
   if(auto r=recipe(f.worldId*8+f.kind,id))return r->move;
@@ -229,7 +344,7 @@ extern "C" void restoreTheme(int mode){
  if(mode!=world){shelf[world]=book;book=shelf[mode];world=mode;}
  guest=world;
 }
-enum Scene{Home,Scan,Album,Profile,Gate,Fight,Result,Help,Picker,Dex,Forge};
+enum Scene{Home,Scan,Album,Profile,Gate,Fight,Result,Help,Picker,Dex,Forge,League,Gallery,Squad,TrainingHall};
 Scene scene=Home,previous=Home;int selection=0;
 Fighter team[2];
 Random dice{1};
@@ -247,7 +362,10 @@ constexpr U archiveVersion=0x42514401;
 struct Training{U seed;uint8_t home,xp,bond,reserved;};
 struct Archive{
  U format,champ[48],stars[48];
- Training records[240]; // 6 x 24 roster slots and 2 x 48 Dex slots
+ Training records[246]; // 6 x 24 roster slots and 2 x 48 Dex slots and 6 legends
+ uint8_t fused[18],route,loot,gear;
+ U legends[6],day;
+ uint8_t daily;
 };
 Archive journal{archiveVersion};
 extern "C" void* archivePtr(){return &journal;}
@@ -258,6 +376,7 @@ bool shiny(U seed,int home){
  return ((n^(n>>16))&63)==0;
 }
 bool retained(const Training &t){
+ if(journal.legends[t.home]==t.seed)return true;
  const Save &s=*worldPtr(t.home);
  for(U i=0;i<s.count;i++)if(t.seed==s.seeds[i])return true;
  for(int i=t.home*8;i<t.home*8+8;i++)
@@ -291,15 +410,27 @@ void discover(const Fighter &f){
  if(!seed||xpOf(f)>(old?old->xp:0))journal.champ[i]=f.seed;
  if(shiny(f.seed,f.worldId)&&!journal.stars[i])journal.stars[i]=f.seed;
 }
+bool legendary(U seed,int w){
+ U v=seed+0x51a97c3du*(1+w);v^=v>>16;v*=0x7feb352d;v^=v>>15;
+ return (v&511)==73;
+}
+void stamp(const Recipe *r){
+ if(r){int i=int(r-recipes);journal.fused[i/8]|=1<<(i%8);}
+}
 extern "C" void restoreArchive(){
  if(journal.format!=archiveVersion)journal=Archive{archiveVersion};
+ if(journal.route>7)journal.route=0;
+ if(journal.gear>3||!(journal.loot&(1<<journal.gear)))journal.gear=0;
+ for(int w=0;w<6;w++)if(!legendary(journal.legends[w],w))journal.legends[w]=0;
  for(int i=0;i<48;i++){
   if(!(journal.champ[i]&1))journal.champ[i]=0;
   if(!(journal.stars[i]&1)||!shiny(journal.stars[i],i/8))journal.stars[i]=0;
  }
  for(auto &t:journal.records){
   if(!(t.seed&1)||t.home>=6||t.xp>54)t={};
+  if(t.reserved>1)t.reserved=0;
   if(t.bond&&(t.bond>48||(t.bond-1)/8==t.home||!journal.champ[t.bond-1]))t.bond=0;
+  if(t.bond)stamp(recipe(idOf(summon(t.seed,t.home)),t.bond-1));
  }
  for(int w=0;w<6;w++){
   const Save &s=*worldPtr(w);
@@ -333,6 +464,15 @@ void develop(Fighter &f,int bond){
  int xp=xpOf(f),n=xp/6,r=rankOf(xp);
  f.hp+=n*3+r*4;f.life=f.hp;f.at+=n/3+r;f.df+=n/3;f.sp+=r;
  f.form=r;f.link=bond+1;
+ auto train=lookup(f.seed,f.worldId);
+ f.path=train&&train->reserved;
+ if(r){
+  if(f.path){f.df+=r*3;f.life=f.hp+=r*6;}
+  else{f.at+=r;f.sp+=r;}
+ }
+ if(journal.gear==1)f.at+=2;
+ if(journal.gear==2)f.df+=4;
+ if(journal.gear==3)f.sp+=6;
  if(bond>=0){
   int j=0;const char *base=typeName(f);
   while(*base&&j<4&&*base!=' ')f.name[j++]=*base++;
@@ -343,13 +483,17 @@ void develop(Fighter &f,int bond){
    int i=0;while(i<12&&custom->name[i]){f.name[i]=custom->name[i];i++;}f.name[i]=0;
   }
  }else if(r){
-  const char *n=r==2?ascended[idOf(f)]:awakened[idOf(f)];
+  const char *guards[]={"AEGIS","FROSTWING","TIDEGUARD","WRAITH","SNOWKING","ICECOIL","LOCKJAW","MOONWING","ICEBREW","BUNKEEP","CHIPWALL","FROSTPOP"};
+  const char *n=f.path&&idOf(f)<12?guards[idOf(f)]:r==2?ascended[idOf(f)]:awakened[idOf(f)];
   int j=0;while(n[j]&&j<9){f.name[j]=n[j];j++;}f.name[j]=0;
  }
 }
-Fighter trained(U seed){
- Fighter f=summon(seed);
- if(!duo)develop(f,partner(f));
+Fighter trained(U seed,int home=world){
+ Fighter f=summon(seed,home);
+ if(!duo){
+  develop(f,partner(f));
+  if(!f.link&&legendary(seed,home)){elite(f,7+home);f.at+=3;f.life=f.hp+=18;}
+ }
  return f;
 }
 void earn(){
@@ -374,10 +518,13 @@ void remember(U s){
  if(i==24)i--;
  for(;i;i--)book.seeds[i]=book.seeds[i-1];
  book.seeds[0]=s;
+ if(legendary(s,world))journal.legends[world]=s;
  Fighter caught=summon(s);book.seen|=1u<<caught.kind;discover(caught);
  dirty=true;
 }
+int lootDrop;
 void start(U rival){
+ lootDrop=0;
  team[0]=trained(team[0].seed);team[1]=summon(rival,stage?world:guest);
  if(stage){
   auto &b=team[1];const int ids[]={0,2,6,3,5,7};const int fair[]={0,0,2,4,6,1};const int bosses[][5]={{3,7,5,4,2},{5,4,0,2,7},{1,5,6,3,7},{2,1,5,7,0}};
@@ -414,6 +561,17 @@ void hit(){
  int strength=prey[attackElement]==b.e?150:prey[b.e]==attackElement?67:100;
  int base=a.at*(fx==1?4:2)-b.df;
  if(fx==1&&a.link)base+=8;
+ if(fx==1&&a.skin>=8){
+  // One passive effect per legendary special.
+  switch(a.skin-8){
+   case 0: base+=a.life*2<a.hp?20:6;break;
+   case 1: a.life+=14;if(a.life>a.hp)a.life=a.hp;break;
+   case 2: a.gems=1;break;
+   case 3: if(b.gems)b.gems--;break;
+   case 4: base+=b.df;break;
+   case 5: base+=turn<6?turn*3:18;break;
+  }
+ }
  if(base<2)base=2;
  damage=base*strength*(85+dice.roll(31))*(critical?3:2)/(blocked[1-who]?80000:40000);
  if(damage<1)damage=1;
@@ -439,12 +597,72 @@ void choose(int side,int m){
  pick[side]=m;
  if(pick[0]>=0&&pick[1]>=0){move(pick[0]);pick[0]=pick[1]=-1;}
 }
+// League, team and collection state. Preserve the lead across swaps and retries.
+bool relay,campaign;
+int roundId,entry,slotCount,candidate,lineup[2];
+U captain;
+Fighter reserves[2][2];
+const char *gearNames[]={"NO GEAR","FANG +2 AT","SHELL +4 DF","BOOTS +6 SP"};
+extern "C" void setDay(U day){
+ if(day&&journal.day!=day){journal.day=day;journal.daily=0;dirty=true;}
+}
+bool forged(int i){return journal.fused[i/8]&(1<<(i%8));}
+void bossFight(){
+ stage=0;campaign=true;start(hash("SUNSET")+roundId*84);
+ auto &b=team[1];b=summon(b.seed,roundId%6);
+ elite(b,roundId);b.life=b.hp=74+roundId*11;b.at=11+roundId*2;
+ b.df=5+roundId;b.sp=6+roundId;b.gems=roundId>2?2:1;
+}
+bool eligible(int id){
+ return journal.champ[id]&&id!=idOf(team[0])&&(!slotCount||id!=lineup[0]);
+}
+int nextBuddy(int dir){
+ int i=candidate;
+ for(int k=0;k<48;k++){i=(i+dir+48)%48;if(eligible(i))return i;}
+ return -1;
+}
+void teamSelect(){
+ scene=Squad;slotCount=0;candidate=nextBuddy(1);
+}
+void teamBattle(){
+ stage=0;relay=true;start(dice.next()|1);
+ for(int i=0;i<2;i++){
+  int id=lineup[i];reserves[0][i]=trained(journal.champ[id],id/8);
+  reserves[1][i]=summon(dice.next()|1,(guest+i+1)%6);
+ }
+}
+void swapIn(int side,int i){
+ auto temp=team[side];team[side]=reserves[side][i];reserves[side][i]=temp;
+}
+bool reinforce(){
+ int side=team[0].life?1:0;
+ for(int i=0;i<2;i++)if(reserves[side][i].life){
+  swapIn(side,i);phase=0;turn++;sound=2;notice=0;return true;
+ }
+ return false;
+}
+
 void advance(){
  tick++;if(notice)notice--;
  if(scene!=Fight||!phase||++age<19)return;
  age=0;
  if(!team[0].life||!team[1].life){
+  if(relay&&reinforce())return;
   scene=Result;phase=0;sound=6;
+  if(team[0].life&&!duo){
+   if(campaign&&journal.route==roundId)journal.route++;
+   lootDrop=campaign?1+roundId%3:0;
+   if(lootDrop)journal.loot|=1<<lootDrop;
+   if(journal.day&&world==int(journal.day%6)&&!journal.daily){
+    journal.daily=1;lootDrop=1+(journal.day/6)%3;journal.loot|=1<<lootDrop;
+   }
+  }
+  if(relay){
+   for(int i=0;i<2;i++){
+    auto &f=reserves[0][i];auto t=lookup(f.seed,f.worldId,true);
+    if(t){int n=t->xp+(team[0].life?3:1);t->xp=n>54?54:n;discover(f);}
+   }
+  }
   if(!duo)earn();
   if(duo){
    int w=team[0].life?0:1;sound=7;
@@ -470,6 +688,90 @@ void key(int k){
   if(k=='o'){online=online?0:2;return;}
  }
 #endif
+ bool back=k==27||k==96;
+ int dir=k=='a'||k==','?-1:k=='d'||k=='/'?1:0;
+ if(scene==Home&&k=='f'){scene=Gallery;entry=0;return;}
+ if(scene==Home&&k=='l'){
+  if(journal.legends[world])accept(journal.legends[world]);
+  else{scene=Gallery;entry=recipeCount+world;}
+  return;
+ }
+ if(scene==Gallery){
+  if(back){scene=Home;return;}
+  int count=recipeCount+6;
+  if(k=='w')dir=10;
+  if(k=='s')for(int n=1;n<=recipeCount;n++){
+   int i=(entry+n)%recipeCount;auto &r=recipes[i];
+   if(!forged(i)&&journal.champ[r.a]&&journal.champ[r.b]){entry=i;break;}
+  }
+  entry=(entry+count+dir)%count;
+  if(k==10){
+   if(entry>=recipeCount){
+    int w=entry-recipeCount;
+    if(journal.legends[w]){restoreTheme(w);accept(journal.legends[w]);}
+   }else{
+    auto &r=recipes[entry];
+    if(journal.champ[r.a]&&journal.champ[r.b]){
+     restoreTheme(r.a/8);accept(journal.champ[r.a]);linkId=r.b;scene=Forge;
+    }
+   }
+  }
+  return;
+ }
+ if(scene==Profile&&!duo){
+  captain=team[0].seed;
+  if(k=='c'){roundId=journal.route<7?journal.route:6;scene=League;return;}
+  if(k=='3'){teamSelect();return;}
+  if(k=='e'){scene=TrainingHall;return;}
+ }
+ if(scene==League||scene==TrainingHall||scene==Squad){
+  if(back){scene=Profile;return;}
+  if(scene==League){
+   int count=journal.route>=6?7:journal.route+1;
+   roundId=(roundId+count+dir)%count;
+   if(k==10)bossFight();
+  }else if(scene==TrainingHall){
+   if(dir){
+    auto t=lookup(captain,world,true);
+    if(t)t->reserved=dir>0;
+   }
+   if(k=='g')do{journal.gear=(journal.gear+1)%4;}while(journal.gear&&!(journal.loot&(1<<journal.gear)));
+   team[0]=trained(captain);dirty=true;
+   if(k==10)scene=Profile;
+  }else{
+   if(dir)candidate=nextBuddy(dir);
+   if(k==10&&candidate>=0){
+    lineup[slotCount++]=candidate;
+    if(slotCount==2)teamBattle();else candidate=nextBuddy(1);
+   }
+  }
+  return;
+ }
+ if((relay||campaign)&&(scene==Fight||scene==Result)){
+  if(back||(scene==Result&&k==10)){
+   bool league=campaign;campaign=relay=false;phase=0;notice=0;team[0]=trained(captain);
+   if(back)scene=Profile;
+   else if(league){roundId=journal.route<7?journal.route:6;scene=League;}
+   else teamSelect();
+   return;
+  }
+  if(scene==Result&&k=='r'){
+   team[0]=trained(captain);
+   if(campaign)bossFight();else teamBattle();
+   return;
+  }
+  if(scene==Fight&&relay&&!phase&&(k=='1'||k=='2')){
+   int i=k-'1';
+   if(reserves[0][i].life){
+    swapIn(0,i);
+    // Switching costs a turn. Only the incoming opponent attacks.
+    who=1;phase=2;age=notice=0;blocked[0]=blocked[1]=false;
+    action[1]=team[1].gems==3?1:0;hit();
+   }
+   return;
+  }
+ }
+
  if(scene==Dex){
   sound=1;
   if(k==27||k==96){scene=Home;return;}
@@ -505,6 +807,7 @@ void key(int k){
    auto t=lookup(team[0].seed,world,true);
    if(t){
     t->bond=k=='u'?0:linkId+1;
+    if(t->bond)stamp(recipe(idOf(team[0]),linkId));
     team[0]=trained(t->seed);dirty=true;scene=Profile;sound=t->bond?16+256*(linkId/8)+linkId%8:2;
    }
   }
@@ -534,7 +837,7 @@ void key(int k){
  if(scene==Fight&&phase)return;
  sound=1;
  switch(scene){
- case Dex:case Forge:case Picker:break;
+ case League:case Gallery:case Squad:case TrainingHall:case Dex:case Forge:case Picker:break;
  case Home:
   if(k=='b'){dexId=world*8;showStar=false;scene=Dex;notice=0;}
   if(k=='m'){restoreTheme((world+1)%worldCount);dirty=true;notice=0;sound=2;}
@@ -651,6 +954,17 @@ void sprite(int k,int x,int foot,bool flip,bool flash=false,int setting=world,bo
  auto src=beast+S*S*k;
  auto index=foodIdx+S*S*k;
  auto pixel=[&](int offset){
+  if(tile>=61){
+   int t=tile-61;
+#ifdef ZERO
+   return leaguePal[t*256+leagueIdx[t*S*S+offset]];
+#else
+   int i=t*4096+(offset/S*64/S)*64+(offset%S)*64/S;
+   int byteAt=i*6/8;
+   int packed=leagueIdx[byteAt]|(leagueIdx[byteAt+1]<<8);
+   return leaguePal[t*64+((packed>>((i*6)&7))&63)];
+#endif
+  }
   if(tile>=0)return forgePal[tile*256+forgeIdx[tile*S*S+offset]];
   if(setting>=2){int id=slotFor(setting,k);return guestsPal[id*256+guestsIdx[id*S*S+offset]];}
   return food?foodPal[k*256+index[offset]]:src[offset];};
@@ -682,9 +996,9 @@ void hero(const Fighter &f,int x,int foot,bool flip=false,bool flash=false,bool 
  C aura=foil?0xc5ff:tint[f.e];
  // A single body is drawn for every form. Preserve base art for other pairs.
  bool unique=f.link&&recipe(idOf(f),f.link-1);
- int hue=hidden||unique?0:f.link?accents[(f.link-1)/8]:tile>=0?0:r==2?gold:r?aura:0;
+ int hue=hidden||unique||f.skin?0:f.path&&r?blue:f.link?accents[(f.link-1)/8]:tile>=0?0:r==2?gold:r?aura:0;
  sprite(f.kind,x,foot,flip,flash,f.worldId,foil,hidden,hue,tile);
- if(foil||r){
+ if(foil||r||f.skin){
   for(int j=0;j<(foil?10:5);j++){
    int offset=(tick/2+j*23)%S;
    spark(x+(j%2?1:-1)*(S/3+(j*13)%15),foot-offset,1+(tick/5+j)%3,foil?cream:aura);
@@ -706,7 +1020,7 @@ void logo(const char*s,int mid,int y,int z){
 void hud(int side){
  Fighter &f=team[side];int w=W/2-12,x=side?W-w-5:5;
  if(duo)print(x,2,side?"P2":"P1",gold);
- print(x+18*duo,2,f.name);print(x+w-30,2,element[f.e],tint[f.e]);
+ print(x+18*duo,2,f.name);print(x+w-27,2,element[f.e],tint[f.e]);
  rect(x,11,w-42,4,shade);rect(x,11,(w-42)*f.life/f.hp,4,f.life*3<f.hp?red:mint);
  for(int j=0;j<3;j++)spark(x+w-39+6*j,13,2,j<f.gems?gold:shade);
  print(x+w-18,10,num(f.life));
@@ -717,6 +1031,7 @@ void fight(){
  for(int i=0;i<2;i++){
   int x=i?W*3/4:W/4,d=i?-1:1;
   bool impact=phase&&fx!=2&&age>=4&&age<10;
+  if(phase&&fx==1&&age>=4&&age<11)x+=(age%2?1:-1)*(11-age);
   if(phase&&fx!=2&&i==who&&age<10)x+=d*(age<5?age:10-age)*5;
   if(impact&&i!=who)x-=d*6;
   rect(x-S/3,ground-1,S*2/3,3,ink);
@@ -765,6 +1080,56 @@ void fight(){
    rect(x-21,y-2,42,11,ink);center(x,y,num(damage),critical?gold:cream);
   }
  }
+ if(phase&&fx==1&&age<17){
+  int d=who?-1:1,from=who?W*3/4:W/4,to=W-from;
+  int y=ground-S/2;
+  C c=tint[strikeElement];
+  if(team[who].skin)c=gold;
+  if(team[who].skin>=8){
+   int id=team[who].skin-8;
+   for(int i=0;i<12;i++){
+    int k=(age*3+i*4)%48;
+    int dx=k<24?k-12:36-k,dy=k<12?k:k<36?24-k:k-48;
+    spark(to+dx*age/4,y+dy*age/4,2+id%3,accents[id]);
+   }
+  }
+  for(int n=0;n<7;n++){
+   int t=age*3-n;if(t<0||t>16)continue;
+   int u=from+d*(W/2)*t/16,v=y-(t*(16-t))/4;
+   if(strikeElement==3){
+    for(int j=0;j<W/2;j++){
+     int dy=((j/8*17+age*5)%13)-6;
+     rect(from+j*d,y+dy,2,4,c);dot(from+j*d,y+dy+1,cream);
+    }
+    break;
+   }
+   for(int j=-6+n;j<=6-n;j++){
+    int r=(36-j*j)/6;rect(u-r,v+j,r*2+1,1,n>3?red:c);
+   }
+   spark(u,v,3,cream);
+  }
+  if(age>=5){
+   int radius=(age-4)*4;
+   for(int n=-8;n<=8;n++){
+    int o=radius*n/8,b=radius*(128-n*n)/128;
+    for(int j=-1;j<=1;j+=2){
+     rect(to+o,y+j*b,3,2,c);rect(to+j*b,y+o,2,3,c);
+    }
+   }
+   if(team[who].worldId==1||team[who].skin==2){
+    for(int i=0;i<7;i++){
+     int u=to+(i-3)*radius/2,v=y-(age-5)*(17-age)*(i%3+1)/3;
+     rect(u-1,v-2,6,10,ink);rect(u,v,4,7,gold);rect(u,v,4,2,red);
+    }
+   }
+  }
+ }
+ if(relay){
+  rect(mid-86,H-25,172,11,ink);
+  print(mid-82,H-24,"1");print(mid-73,H-24,typeName(reserves[0][0]),reserves[0][0].life?mint:red);
+  print(mid-7,H-24,"2");print(mid+2,H-24,typeName(reserves[0][1]),reserves[0][1].life?mint:red);
+  for(int i=0;i<2;i++)rect(mid+68+i*8,H-23,5,5,reserves[1][i].life?gold:shade);
+ }
  if(stage){
   const char* places[]={"","I  MOON GATE","II  CLOISTER","III  CRYPT","IV  FROST","V  ECLIPSE"};
   rect(mid-41,H-25,82,10,ink);const char* stops[]={"","I  DINER","II  ORCHARD","III  STORE","IV  SUNSET","V  FAIR"};
@@ -793,7 +1158,7 @@ void fight(){
    center(x,y,labels[j],chosen==j?ink:j==1&&team[0].gems<3?blue:cream);
   }
  }else{
-  print(5,y,length(team[who].name)>9?"HYBRID":team[who].name,gold);center(mid,y,fx==1?(moveName(team[who])):fx==2?"GUARD":"STRIKE");
+  print(5,y,length(team[who].name)>9?(team[who].skin?"BOSS":"HYBRID"):team[who].name,gold);center(mid,y,fx==1?(moveName(team[who])):fx==2?"GUARD":"STRIKE");
   if(critical)print(W-36,y,"CRIT!",red);else if(fx!=2&&blocked[1-who])print(W-36,y,"BLOCK",blue);
  }
 }
@@ -801,7 +1166,7 @@ void draw(){
  int m=W/2,h=H/2;
  rect(0,0,W,H,ink);
  int a=arena();
- int shown=scene==Dex?dexId/8:scene==Picker?selection:world;
+ int shown=campaign||scene==League?roundId%6:scene==Dex?dexId/8:scene==Picker?selection:world;
  if(shown>=2){
   int stageMap[]={0,1,2,4,3};
   int bg=(shown-2)*5+(shown==5?a:stageMap[a]);
@@ -832,6 +1197,63 @@ void draw(){
   if((tick+i*17)%45<4)spark(x,y,2,gold);else dot(x,y,gold);
  }
  int bob=(tick/9)%2;
+ if(scene==League||scene==Squad||scene==TrainingHall||scene==Gallery){
+  int x=m+51;
+  auto line=[&](int row,const char *text,C c=cream){center(x,h-35+row*14,text,c);};
+  box(x-61,h-45,122,91);
+  if(scene==League){
+   center(m,4,journal.route==7?"CHAMPIONSHIP WON":roundId==6?"FINAL CHAMPIONSHIP":"WORLD CAMPAIGN",gold);
+   Fighter b=summon(1,roundId%6);elite(b,roundId);hero(b,W/4-4,ground-bob);
+   line(0,roundId==6?"THE ECLIPSE":titles[roundId],mint);
+   line(1,b.name,gold);line(2,moveName(b));
+   for(int i=0;i<7;i++){
+    int u=x-48+i*15;rect(u,h+7,7,7,i<journal.route?mint:shade);
+    if(i==roundId)rect(u,h+16,7,2,gold);
+   }
+   line(5,roundId<journal.route?"CLEARED":"UP NEXT",gold);
+   center(m,H-10,"A/D WORLD   ENTER FIGHT   ESC BACK");
+  }else if(scene==TrainingHall){
+   auto &f=team[0];hero(f,W/4-4,ground-bob);
+   center(m,4,"TRAINING AND EQUIPMENT",gold);
+   line(0,f.path?"D GUARDIAN":"A STRIKER",mint);
+   line(1,f.path?"LV3/6 HP + DEF":"LV3/6 ATK + SPD");
+   line(2,gearNames[journal.gear],gold);
+   line(3,journal.day?(journal.daily?"DAILY WON":"DAILY WIN IN"):"WIN BOSS LOOT",mint);
+   line(4,journal.day?titles[journal.day%6]:"IN CAMPAIGN");
+   line(5,f.form?"EVOLVED":"TRAIN TO LV 3",blue);
+   center(m,H-10,"A/D PATH   G GEAR   ENTER DONE");
+  }else if(scene==Squad){
+   center(m,4,slotCount?"3V3   LAST ALLY":"3V3   FIRST ALLY",gold);
+   if(candidate>=0){
+    auto f=trained(journal.champ[candidate],candidate/8);
+    hero(f,W/4-4,ground-bob);line(0,titles[candidate/8],mint);line(1,f.name,gold);line(2,element[f.e],tint[f.e]);
+    line(3,"CAPTAIN");line(4,team[0].name,mint);
+    if(slotCount)line(5,trained(journal.champ[lineup[0]],lineup[0]/8).name,blue);
+   }else{hero(team[0],W/4-4,ground-bob);line(1,"DISCOVER THREE");line(2,"DIFFERENT SPECIES",gold);}
+   center(m,H-10,"A/D ALLY    ENTER PICK    ESC BACK");
+  }else{
+   int total=0;for(int i=0;i<recipeCount;i++)total+=forged(i);
+   print(6,4,"FUSIONDEX",gold);print(W-62,4,num(total),mint);print(W-41,4,"/143",mint);
+   center(m,4,num(entry+1));
+   if(entry>=recipeCount){
+    int w=entry-recipeCount;bool got=journal.legends[w];
+    sprite(0,W/4-4,ground-bob,false,false,w,false,!got,0,68+w);
+    line(0,"LEGENDARY",gold);line(1,titles[w]);line(2,got?eliteNames[w+7]:"UNDISCOVERED",mint);
+    line(4,got?eliteMoves[w+7]:"1 IN 512");line(5,got?"ENTER RECALL":"TRY NEW CODES");
+   }else{
+    auto &r=recipes[entry];bool got=forged(entry);
+    sprite(0,W/4-4,ground-bob,false,false,r.a/8,false,!got,0,r.tile);
+    line(0,got?r.name:"MYSTERY",gold);
+    int row=1;
+    for(int j=0;j<2;j++){int id=j?r.b:r.a;
+     Fighter f=summon(1,id/8);dress(f,id%8);
+     line(row++,titles[id/8],accents[id/8]);line(row++,typeName(f),journal.champ[id]?mint:cream);
+    }
+    line(5,journal.champ[r.a]&&journal.champ[r.b]?"ENTER FORGE":"SCAN BOTH",gold);
+   }
+   center(m,H-10,"A/D VIEW  W +10  S READY  ESC HOME");
+  }
+ }else
  if(scene==Dex){
   int w=dexId/8,k=dexId%8,total=0;
   auto known=[](int id){return journal.champ[id]||((worldPtr(id/8)->seen>>(id%8))&1);};
@@ -897,7 +1319,7 @@ void draw(){
   sprite(0,S/2+2,ground-bob,false);sprite(1,W-S/2-2,ground-1+bob,true);
   logo("BARCODE",m,Y+9,W==240?3:4);logo("QUEST",m,Y+(W==240?36:43),W==240?4:5);
   box(m-48,ground-7,96,19);center(m,ground-1,notice?"ROSTER EMPTY":"> ENTER START",bob?cream:gold);
-  center(m,H-10,"W WORLD B DEX 2 PVP R LIST H HELP C RGB",mint);
+  center(m,H-10,tick/100%2?"F FUSIONDEX   L LEGEND   H HELP":"W WORLD B DEX 2 PVP R LIST H HELP C RGB",mint);
 #ifdef ZERO
   if(world==1){
    print(5,4,online==1?"O NET ON":"O NET OFF",gold);
@@ -926,7 +1348,7 @@ void draw(){
   center(m,H-10,scene==Gate&&!duo?"T TOWER     X RANDOM":"X RANDOM    ESC BACK",mint);
  }else if(scene==Profile||scene==Album){
   Fighter f=scene==Album?trained(book.seeds[pos]):team[0];
-  center(m,4,scene==Album?"- ROSTER -":duo?"- PLAYER 1 -":"- CHAMPION -",gold);
+  center(m,4,scene==Album?"- ROSTER -":duo?"- PLAYER 1 -":f.skin?"- LEGENDARY -":"- CHAMPION -",gold);
   if(scene==Album){print(5,4,num(pos+1));print(24,4,"/");print(32,4,num(book.count));}
   hero(f,W/4-3,ground-bob);
   if(!duo){
@@ -936,17 +1358,17 @@ void draw(){
   }
   int x=m-10;box(x,h-42,124,87);
   center(x+62,h-34,f.name,f.link?mint:f.rare?gold:cream,length(f.name)>9?1:2);
-  print(x+9,h-14,typeName(f),mint);print(x+78,h-14,element[f.e],tint[f.e]);
+  print(x+9,h-14,f.skin?"LEGEND":typeName(f),mint);print(x+78,h-14,element[f.e],tint[f.e]);
   rect(x+9,h-4,106,1,shade);
   print(x+9,h+2,"HP    AT   DF   SP",gold);
   print(x+9,h+13,num(f.hp));print(x+45,h+13,num(f.at));print(x+75,h+13,num(f.df));print(x+105,h+13,num(f.sp));
   center(x+62,h+29,moveName(f),tint[f.e]);
   int cx=W/4-3;
-  if(f.rare||shiny(f.seed,f.worldId)||f.form||f.link){
+  if(f.skin||f.rare||shiny(f.seed,f.worldId)||f.form||f.link){
    rect(cx-52,ground-2,104,12,ink);
-   center(cx,ground,shiny(f.seed,f.worldId)?(f.rare?"SHINY RARE":"SHINY"):f.link?"FUSION":f.form==2?"ASCENDED":f.form?"EVOLVED":"RARE!",gold);
+   center(cx,ground,f.skin?"LEGENDARY":shiny(f.seed,f.worldId)?(f.rare?"SHINY RARE":"SHINY"):f.link?"FUSION":f.form==2?"ASCENDED":f.form?"EVOLVED":"RARE!",gold);
   }
-  center(m,H-10,scene==Album?"A/D BROWSE    ENTER PICK":duo?"ENTER THEN PASS TO PLAYER 2":"F FUSE   ENTER CHALLENGE   ESC HOME");
+  center(m,H-10,scene==Album?"A/D BROWSE    ENTER PICK":duo?"ENTER THEN PASS TO PLAYER 2":"F FUSE  C QUEST  3 TEAM  E KIT  ENTER VS");
  }else if(scene==Fight)fight();
  else if(scene==Result&&duo){
   int w=score[0]+score[1]&&team[1].life?1:0;bool over=score[w]==2;
@@ -966,27 +1388,28 @@ void draw(){
   center(m,H-10,over?"R REMATCH    ENTER NEW PLAYER 2":"ENTER NEXT ROUND");
  }else if(scene==Result){
   bool won=team[0].life;
-  center(m,4,stage?titles[world]:"- DUEL -",gold);
-  Fighter victor=won||evolved?trained(team[0].seed):team[1];
+  center(m,4,campaign?eliteNames[roundId]:relay?"- TEAM BATTLE -":stage?titles[world]:"- DUEL -",gold);
+  Fighter victor=won||evolved?trained(team[0].seed,team[0].worldId):team[1];
   hero(victor,W/4-4,ground-bob);
   box(m-12,h-36,126,76);int x=m+51;
-  center(x,h-26,won?(stage==5?"CROWNED":"VICTORY"):"DEFEAT",won?gold:red,2);
+  center(x,h-26,won?(campaign&&roundId==6?"CHAMP":stage==5?"CROWNED":"VICTORY"):"DEFEAT",won?gold:red,2);
   int xp=xpOf(team[0]);
   print(x-48,h-4,"LV",mint);print(x-29,h-4,num(1+xp/6));
   print(x+4,h-4,xpGain==3?"+3 XP":xpGain?"+1 XP":"MAX",gold);
   rect(x-48,h+6,96,3,shade);rect(x-48,h+6,xp==54?96:16*(xp%6),3,mint);
-  if(evolved||leveled)center(x,h+13,evolved?"EVOLUTION!":"LEVEL UP!",gold);
+  if(lootDrop)center(x,h+13,gearNames[lootDrop],gold);
+  else if(evolved||leveled)center(x,h+13,evolved?"EVOLUTION!":"LEVEL UP!",gold);
   else{print(x-35,h+13,stage?"FLOOR":"WINS");print(x+12,h+13,num(stage?stage:book.wins));}
   center(x,h+24,stage?"R RESTART":"R REMATCH",mint);
-  center(m,H-10,stage&&stage<5&&won?"ENTER NEXT FLOOR":"ENTER NEW RIVAL");
+  center(m,H-10,campaign?"ENTER CAMPAIGN":relay?"ENTER TEAM":stage&&stage<5&&won?"ENTER NEXT FLOOR":"ENTER NEW RIVAL");
  }else{
   center(m,4,"- FIELD GUIDE -",gold);box(m-109,h-46,218,94);
   center(m,h-38,"FIRE > WOOD > VOLT > WATER > FIRE",mint);
   center(m,h-27,"A HIT   D GUARD   BOTH +1 GEM");
   center(m,h-16,"S SPECIAL   3 GEMS   DOUBLE HIT");
   center(m,h-5,"GUARD FIRST   TAKE HALF DAMAGE");
-  center(m,h+6,"B DEX   F FUSE ON PROFILE",gold);
-  center(m,h+17,"2P DUEL   ASD / JKL   BEST OF 3",blue);
+  center(m,h+6,"PROFILE C QUEST  3 TEAM  E KIT",gold);
+  center(m,h+17,"HOME F FUSIONDEX  L LEGEND",blue);
   print(m-77,h+32,"BEST");print(m-45,h+32,num(book.best));print(m+6,h+32,"CROWNS");print(m+52,h+32,num(book.crowns));
   center(m,H-10,"ENTER RETURN");
  }
