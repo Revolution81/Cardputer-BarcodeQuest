@@ -4,11 +4,11 @@ This ESP32-S3 edition uses the M5Stack Unit QRCode U173 (STM32F030). Set the sid
 
 ## Install
 
-Back up your current firmware and saves. For a normal Arduino upload open BarcodeQuestADV/BarcodeQuestADV.ino with engine.h, combat.h and art240.h, pantry.h foodfx.h, worlds.h and worldfx.h in the same folder. Select Huge APP (3 MB, no OTA) under Partition Scheme. Use the M5Cardputer board, Espressif esp32 3.3.5, M5Cardputer 1.1.1, M5Unified and M5GFX 0.3.1, and M5UnitQRCode 1.0.0.
+Back up your current firmware and saves. For a normal Arduino upload open BarcodeQuestADV/BarcodeQuestADV.ino with engine.h, combat.h, forge.h, art240.h, pantry.h, foodfx.h, worlds.h and worldfx.h in the same folder. Select Huge APP (3 MB, no OTA) under Partition Scheme. Use the M5Cardputer board, Espressif esp32 3.3.5, M5Cardputer 1.1.1, M5Unified and M5GFX 0.3.1, and M5UnitQRCode 1.0.0.
 
 The compiled images are alternatives. Choose only one.
 
-- ADV-U173-app.bin is the application for a compatible app loader with an app slot of at least 2,253,440 bytes. Check the slot size before installing. M5Launcher compatibility has not been verified. Do not write this image at address 0.
+- ADV-U173-app.bin is the application for a compatible app loader with an app slot of at least 2,637,856 bytes. Check the slot size before installing. M5Launcher compatibility has not been verified. Do not write this image at address 0.
 - ADV-U173-merged.bin is for a standalone installation at address 0x0. It replaces the bootloader and partition table and can erase the launcher and saves. With esptool 5, substitute your actual serial port for COM5.
 
     python -m esptool --chip esp32s3 --port COM5 write-flash 0x0 ADV-U173-merged.bin
@@ -36,9 +36,9 @@ Press 2 on the title. Player 1 summons, presses Enter and passes the Cardputer o
 Press **B** on the title screen to browse 48 species. Use **A/D** to move, **W** or **1–6** to change worlds, **S** to toggle a collected shiny, and **Enter** to play. Silhouettes are undiscovered. Older discoveries without a saved champion need one more scan. The Dex keeps the most trained champion and the first shiny per species. The separate roster still holds 24 recent champions per world.
 
 - **Levels** follow each barcode in its own world. Finish a solo battle for 3 XP on a win or 1 XP on a loss. Each 6 XP increases the level, up to level 10. The gold meter fills toward your next level. Leaving early earns nothing.
-- **Evolution** happens automatically at levels 3 and 6. Each form has a new name and stat bonuses. Crystal wings and a crown mark the two stages. Try training the coffee cup into Brewbot and Lavabrew.
+- **Evolution** happens automatically at levels 3 and 6. Each form has a new name and stat bonuses. All eight Everyday Mayhem creatures and the T. rex have two new full-body sprites each. Other species change color and sparkle. Try training the coffee cup into Brewbot and Lavabrew.
 - **Shinies** have an alternate palette and animated sparkles. Each barcode has about a 1 in 64 chance per world. Repeating that code gives the same result. Shininess is independent of rarity.
-- **Fusion** opens with **F** on a solo champion profile. Pick a discovery from another world with **A/D**, then press **Enter**. Your special gains power and the partner's attack sound. It uses the stronger element against the rival. Press **F**, then **U** to unlink. Both creatures keep their experience.
+- **Fusion** opens with **F** on a solo champion profile. Pick a discovery from another world with **A/D**, or press **S** to cycle through discovered signature partners. Press **Enter** to fuse. All 48 species have at least one signature pairing. The 43 signature recipes work in either order and each has its own artwork and move. Other matches use a color variant of the lead creature. Your special gains power and the partner's attack sound. It uses the stronger element against the rival. Press **F**, then **U** to unlink. Both creatures keep their experience.
 - **Two-player duels** use base stats and award no XP. Both players can still show off shinies.
 
 Try **BurgerSaurus**. Choose Jurassic Chaos with **W 6** and summon **1007**. Return home with Esc, choose Everyday Mayhem with **W 2**, and summon **1001**. Press **F**, choose T. rex and press **Enter**. Earn three gems, then use **S** for Burger Blitz.

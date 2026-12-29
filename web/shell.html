@@ -35,7 +35,7 @@ onkeydown=e=>{
  if(k){e.preventDefault();key(k)}
 };
 const actions=[
- ['Enter · Start','w Worlds','2 Duel','r Roster','b BarcodeDex','h Guide'],['Enter · Summon','x Random'],['Enter · Choose','a Previous','d Next'],['Enter · Challenge','f Fusion'],['Enter · Duel','w Rival world','t Tower','x Random'],['a Hit','s Special','d Guard'],['Enter · Continue','r Replay'],['Enter · Return'],worlds.map((w,i)=>(i+1)+' '+w),['a Previous','d Next','w World','s Shiny','Enter · Use'],['a Previous','d Next','Enter · Fuse','u Unlink']
+ ['Enter · Start','w Worlds','2 Duel','r Roster','b BarcodeDex','h Guide'],['Enter · Summon','x Random'],['Enter · Choose','a Previous','d Next'],['Enter · Challenge','f Fusion'],['Enter · Duel','w Rival world','t Tower','x Random'],['a Hit','s Special','d Guard'],['Enter · Continue','r Replay'],['Enter · Return'],worlds.map((w,i)=>(i+1)+' '+w),['a Previous','d Next','w World','s Shiny','Enter · Use'],['a Previous','d Next','s Signature','Enter · Fuse','u Unlink']
 ];
 function buttons(row,list){row.replaceChildren();for(let s of list){const b=document.createElement('button');b.textContent=s.length>1?s[0].toUpperCase()+s.slice(1):s;b.onclick=()=>key(s.startsWith('Enter')?13:s==='⌫'?8:s.charCodeAt(0));row.append(b)}}
 function frame(advance=true){

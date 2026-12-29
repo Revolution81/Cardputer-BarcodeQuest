@@ -12,6 +12,7 @@ using C=uint16_t;
 #include "foodfx.h"
 #include "worlds.h"
 #include "worldfx.h"
+#include "forge.h"
 constexpr int worldCount=6;
 int world=0,guest=0;
 const char* titles[]={"ECLIPSE KEEP","EVERYDAY MAYHEM","FARMAGEDDON","OCEAN ODDITIES","CYBER CITY","JURASSIC CHAOS"};
@@ -116,10 +117,72 @@ void dress(Fighter &f,int kind){
   int j=0;while(j<9&&n[j]){f.name[j]=n[j];j++;}f.name[j]=0;
  }
 }
+// One original silhouette per recipe. Both directions share the sprite.
+struct Recipe {int a,b,tile;const char *name,*move;};
+constexpr Recipe recipes[]={
+ {9,40,0,"BURGERSAURUS","BURGER BLITZ"},
+ {9,24,3,"BITEBURGER","REEF AND BEEF"},
+ {9,32,4,"PATTYTANK","KETCHUP CANNON"},
+ {9,16,5,"CLUCKSTACK","PICKLE PECK"},
+ {8,40,6,"REXPRESSO","DARK ROAST"},
+ {10,40,7,"CRUNCHREX","SALT STAMPEDE"},
+ {11,40,8,"FIZZASAUR","BUBBLE BITE"},
+ {0,8,9,"SIR LATTE","STEAM LANCE"},
+ {1,9,10,"FLAMEBROIL","CHAR STRIKE"},
+ {0,16,11,"SIR CLUCK","DAWN DUEL"},
+ {1,24,12,"TIDEDRAKE","TIDAL FANG"},
+ {0,32,13,"NEON GUARD","PLASMA SLASH"},
+ {1,40,14,"PYROREX","MAGMA BREATH"},
+ {16,24,15,"SHARKADOODLE","FIN AND FEATHER"},
+ {16,32,16,"ROBOCROW","TURBINE KICK"},
+ {16,40,17,"CLUCKOSAUR","JURASSIC PECK"},
+ {24,32,18,"STEELFIN","TORPEDO RUSH"},
+ {24,40,19,"JAWREX","SURF STOMP"},
+ {32,40,20,"CHROMEREX","PISTON CRUSH"},
+ {8,16,21,"WAKEUP CALL","ESPRESSO CROW"},
+ {8,24,22,"BREWSHARK","MOCHA MAUL"},
+ {8,32,23,"MOCHATANK","DOUBLE SHOT"},
+ {0,40,24,"SIR REX","ROYAL CHOMP"},
+ {2,26,41,"JELLYJOLT","SLIME SURGE"},
+ {3,13,42,"BOO ROLL","PHANTOM FLUSH"},
+ {4,22,43,"RAMPAW","WOOL ROAR"},
+ {5,30,44,"CORALWYRM","REEF SPIRAL"},
+ {6,29,45,"SPIKEMAW","INFLATE BITE"},
+ {7,39,46,"SHADOWBEAK","FEATHER SLASH"},
+ {12,20,47,"MILKSTORM","DAIRY CHARGE"},
+ {14,47,48,"SAUCEBACK","CHILI GEYSER"},
+ {15,42,49,"PEELRAPTOR","SLIP STRIKE"},
+ {17,37,50,"SAWTRACTOR","HARVEST CUT"},
+ {18,36,51,"SCAREWARE","HAYWIRE HEX"},
+ {19,45,52,"TUSKROOT","CARROT STAMPEDE"},
+ {21,27,53,"SHELLHAM","HOG PARRY"},
+ {23,38,54,"POPCOIN","KERNEL CANNON"},
+ {25,41,55,"TRICRAB","PINCER CHARGE"},
+ {28,33,56,"OCTOAST","BROADSIDES"},
+ {31,46,57,"CLAWCLUB","ARMOR CRACK"},
+ {34,43,58,"AEROBYTE","ROTOR DIVE"},
+ {35,44,59,"STEGOWOLF","CRYSTAL HOWL"},
+ {1,32,60,"GEARDRAKE","FURNACE BREATH"}
+};
+const Recipe* recipe(int a,int b){
+ if(b<0)return nullptr;
+ for(const auto &r:recipes)if((r.a==a&&r.b==b)||(r.a==b&&r.b==a))return &r;
+ return nullptr;
+}
+int customTile(const Fighter &f){
+ int id=f.worldId*8+f.kind;
+ if(auto r=recipe(id,f.link-1))return r->tile;
+ if(f.form){
+  if(id==8)return f.form;
+  if(id>=9&&id<=15)return 25+(id-9)*2+f.form-1;
+  if(id==40)return 38+f.form;
+ }
+ return -1;
+}
 const char* moveName(const Fighter &f){
  if(f.link){
   int id=f.link-1;
-  if(f.worldId==1&&f.kind==1&&id==40)return "BURGER BLITZ";
+  if(auto r=recipe(f.worldId*8+f.kind,id))return r->move;
   return id>=16?newcomers[id-16].move:id>=8?trick[id-8]:spell[f.e];
  }
  return f.worldId>=2?newcomers[slotFor(f.worldId,f.kind)].move:f.worldId==1?trick[f.kind]:spell[f.e];
@@ -276,7 +339,9 @@ void develop(Fighter &f,int bond){
   const char* tail=tails[bond];
   while(*tail&&j<9)f.name[j++]=*tail++;
   f.name[j]=0;
-  if(idOf(f)==9&&bond==40){const char* n="BURGERSAURUS";for(int k=0;k<13;k++)f.name[k]=n[k];}
+  if(auto custom=recipe(idOf(f),bond)){
+   int i=0;while(i<12&&custom->name[i]){f.name[i]=custom->name[i];i++;}f.name[i]=0;
+  }
  }else if(r){
   const char *n=r==2?ascended[idOf(f)]:awakened[idOf(f)];
   int j=0;while(n[j]&&j<9){f.name[j]=n[j];j++;}f.name[j]=0;
@@ -428,6 +493,14 @@ void key(int k){
   if(k==27||k==96){scene=Profile;return;}
   if(k=='a'||k==',')linkId=nextLink(linkId,-1);
   if(k=='d'||k=='/')linkId=nextLink(linkId,1);
+  if(k=='s'){
+   int i=linkId;
+   for(int n=0;n<48;n++){
+    i=nextLink(i,1);
+    if(i<0||recipe(idOf(team[0]),i))break;
+   }
+   if(recipe(idOf(team[0]),i))linkId=i;else notice=32;
+  }
   if(k=='u'||(k==10&&available(linkId))){
    auto t=lookup(team[0].seed,world,true);
    if(t){
@@ -491,7 +564,14 @@ void key(int k){
   break;
  case Profile:
   if(k=='f'&&!duo){
-   linkId=partner(team[0]);if(!available(linkId))linkId=nextLink(world*8,1);
+   notice=0;linkId=partner(team[0]);
+   if(!available(linkId)){
+    linkId=nextLink(world*8,1);
+    for(const auto &r:recipes){
+     int a=idOf(team[0]),b=r.a==a?r.b:r.b==a?r.a:-1;
+     if(available(b)){linkId=b;break;}
+    }
+   }
    scene=Forge;
   }
   if(k==10){clearEntry();scene=Gate;}break;
@@ -566,14 +646,15 @@ void box(int x,int y,int w,int h){
 void spark(int x,int y,int r,C c){
  rect(x-r,y,r*2+1,1,c);rect(x,y-r,1,r*2+1,c);dot(x,y,cream);
 }
-void sprite(int k,int x,int foot,bool flip,bool flash=false,int setting=world,bool foil=false,bool hidden=false,int hue=0){
+void sprite(int k,int x,int foot,bool flip,bool flash=false,int setting=world,bool foil=false,bool hidden=false,int hue=0,int tile=-1){
  bool food=setting!=0;
  auto src=beast+S*S*k;
  auto index=foodIdx+S*S*k;
  auto pixel=[&](int offset){
+  if(tile>=0)return forgePal[tile*256+forgeIdx[tile*S*S+offset]];
   if(setting>=2){int id=slotFor(setting,k);return guestsPal[id*256+guestsIdx[id*S*S+offset]];}
   return food?foodPal[k*256+index[offset]]:src[offset];};
- if(food||green||arena())for(int j=0;j<S;j++)for(int i=0;i<S;i++)if(pixel(j*S+i)){int u=x-S/2+(flip?S-1-i:i),v=foot-S+j;rect(u-1,v-1,3,3,green?cream:food?cream:0xe619);}
+ if(tile>=0||food||green||arena())for(int j=0;j<S;j++)for(int i=0;i<S;i++)if(pixel(j*S+i)){int u=x-S/2+(flip?S-1-i:i),v=foot-S+j;rect(u-1,v-1,3,3,green?cream:food?cream:0xe619);}
  for(int j=0;j<S;j++)for(int i=0;i<S;i++){
   C p=pixel(j*S+i);if(p){
    if(hidden)p=0x1086;
@@ -597,70 +678,12 @@ void portrait(int id,int x,int y,int size,bool hidden=false){
 }
 void hero(const Fighter &f,int x,int foot,bool flip=false,bool flash=false,bool hidden=false){
  bool foil=!hidden&&shiny(f.seed,f.worldId);
- int r=hidden?0:f.form,partnerId=f.link-1,dir=flip?-1:1;
+ int r=hidden?0:f.form,tile=hidden?-1:customTile(f);
  C aura=foil?0xc5ff:tint[f.e];
- if(r){
-  // Two articulated fans of crystal feathers behind the fighter.
-  for(int d=-1;d<=1;d+=2)for(int j=0;j<3+r;j++){
-   int len=S/3-j*2;
-   for(int q=0;q<len;q++){
-    int u=x+d*(S/5+q),v=foot-S/2-5+j*7-q*(r+2)/3+(tick/7%4);
-    int t=(len-q)/4+1;
-    rect(u,v-t-1,1,2*t+3,ink);rect(u,v-t,1,2*t+1,r==2?gold:aura);
-    dot(u,v-t,cream);
-   }
-  }
- }
- bool burger=!hidden&&idOf(f)==9&&partnerId==40;
- sprite(burger?0:f.kind,x,foot,flip,flash,burger?5:f.worldId,foil,hidden,
-        hidden?0:f.link?accents[partnerId/8]:r==2?gold:r?aura:0);
- if(burger){
-  // Sesame bun, lettuce and melted cheese on the tyrant's head.
-  int u=x+dir*S/7,v=foot-S+S/8;
-  v+=3;
-  for(int j=0;j<12;j++){
-   int a=19-(11-j)*(11-j)/9;
-   rect(u-a-2,v+j,2*a+4,1,ink);rect(u-a,v+j,2*a,1,0xc2c2);
-   rect(u-a+1,v+j,2*a-4,1,j<3?0xff54:j<9?0xfcc5:0xea80);
-  }
-  for(int i=-2;i<=2;i++)rect(u+i*5,v+4+(i*i)%3,2,1,cream);
-  rect(u-20,v+12,40,7,ink);rect(u-18,v+13,36,2,0x7744);
-  rect(u-17,v+15,34,1,red);rect(u-16,v+16,32,2,gold);
-  for(int i=-2;i<=2;i++)rect(u+i*6,v+17,3,2+(i*i)%3,gold);
- }
- if(r&&idOf(f)==8&&!f.link){
-  // Brewbot's brass espresso group, twin gauges and illuminated steam jets.
-  int u=x-S/5,v=foot-S*7/10,w=2*(S/5);
-  C brew=r==1?0x660f:0xfa83;
-  rect(u-2,v-2,w+4,15,ink);rect(u,v,w,11,0x8c93);
-  rect(u,v,w,2,cream);rect(u+2,v+3,w-4,7,ink);
-  for(int d=-1;d<=1;d+=2){
-   int b=x+d*w/3;
-   rect(b-3,v+4,6,5,brew);dot(b,v+5,cream);
-   rect(b-2,v+11,5,6,ink);rect(b-1,v+11,3,5,gold);
-   for(int j=0;j<(r==2?27:14);j++){
-    int t=(tick/3+j*2)%12;
-    int z=b+d*(t<6?t:12-t);
-    rect(z-2,v-3-j,5,1,r==2?red:blue);
-    rect(z-1,v-3-j,2,1,r==2?gold:cream);
-   }
-  }
-  for(int i=-2;i<=2;i++)rect(x+i*2,v+5,1,4,cream);
- }
- if(r==2){
-  int y=foot-S+3;
-  for(int i=-12;i<=12;i++){
-   int a=i<0?-i:i;
-   int h=4+(a>6?a-6:6-a);
-   rect(x+i,y+10-h,1,h+1,ink);rect(x+i,y+10-h,1,h-1,gold);
-  }
-  spark(x,y+5,2,aura);
- }
- if(f.link&&!hidden&&!burger){
-  int size=S/3+2,px=x-dir*S/2-(dir<0?size:0),py=foot-size-2-(tick/7)%3;
-  rect(px-2,py-2,size+4,size+4,accents[partnerId/8]);
-  rect(px-1,py-1,size+2,size+2,ink);portrait(partnerId,px,py,size);
- }
+ // A single body is drawn for every form. Preserve base art for other pairs.
+ bool unique=f.link&&recipe(idOf(f),f.link-1);
+ int hue=hidden||unique?0:f.link?accents[(f.link-1)/8]:tile>=0?0:r==2?gold:r?aura:0;
+ sprite(f.kind,x,foot,flip,flash,f.worldId,foil,hidden,hue,tile);
  if(foil||r){
   for(int j=0;j<(foil?10:5);j++){
    int offset=(tick/2+j*23)%S;
@@ -839,7 +862,7 @@ void draw(){
   }else center(x,y,known(dexId)?"RESCAN TO USE":"SCAN TO REVEAL",mint);
   center(m,H-10,"A/D PICK  W WORLD  S SHINY  ENTER USE");
  }else if(scene==Forge){
-  center(m,4,"- FUSION FORGE -",gold);
+  center(m,4,notice?"NO SPECIAL PAIR YET":recipe(idOf(team[0]),linkId)?"- SIGNATURE FUSION -":"- FUSION FORGE -",gold);
   if(linkId<0){
    box(m-107,h-27,214,55);center(m,h-16,"NO PARTNER YET",gold);
    center(m,h-3,"SUMMON A CHAMPION IN ANOTHER");
@@ -849,12 +872,12 @@ void draw(){
    Fighter f=summon(team[0].seed);develop(f,linkId);
    hero(f,W/4-4,ground-bob);
    int x=m+52;box(x-61,h-42,122,87);
-   center(x,h-34,idOf(f)==9&&linkId==40?"BURGERSAURUS":f.name,gold);
+   center(x,h-34,f.name,gold);
    center(x,h-21,typeName(f));center(x,h-11,"+",mint);
    Fighter donor=summon(journal.champ[linkId],linkId/8);dress(donor,linkId%8);
    print(x-51,h-1,typeName(donor),accents[linkId/8]);print(x+19,h-1,element[donor.e],tint[donor.e]);center(x,h+10,titles[linkId/8],blue);
    center(x,h+26,moveName(f),gold);
-   center(m,H-10,"A/D PARTNER   ENTER FUSE   U UNLINK");
+   center(m,H-10,"A/D PICK  S ART  ENTER FUSE  U UNLINK");
   }
  }
  else if(scene==Picker){
