@@ -13,7 +13,7 @@ void picture(const char* id){
 }
 void finish(bool win){
  assert(scene==Fight);
- phase=1;age=18;team[win?1:0].life=0;advance();assert(scene==Result);
+ phase=1;age=40;team[win?1:0].life=0;advance();assert(scene==Result);
  int xp=xpOf(team[0]);advance();assert(xp==xpOf(team[0]));
 }
 int main(){

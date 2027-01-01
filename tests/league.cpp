@@ -4,7 +4,7 @@
 #include <cstddef>
 
 void knockout(int side){
- team[side].life=0;phase=1;age=18;advance();
+ team[side].life=0;phase=1;age=40;advance();
 }
 int main(){
  static_assert(offsetof(Archive,records)+240*sizeof(Training)==2308);
@@ -41,13 +41,13 @@ int main(){
   if(i==1)picture("triple");
   key(13);assert(campaign&&team[1].skin==i+1);
   if(i==1){
-   picture("boss");team[1].gems=3;who=1;phase=1;action[1]=1;hit();age=4;picture("blast");
+   picture("boss");team[1].gems=3;who=1;phase=1;action[1]=1;hit();age=5;picture("charge");age=windup+5;picture("blast");
   }
   if(i==6)picture("final");
   knockout(1);assert(scene==Result&&journal.route==i+1);
   key(13);assert(scene==League&&!campaign);
  }
- assert(journal.daily&&journal.loot==14);setDay(8);assert(!journal.daily);
+ assert(journal.daily&1);for(int g:{1,2,3,4,5,6,12})assert(journal.bag>>g&1);setDay(8);assert(!journal.daily);
  Archive backup=journal;journal={};memcpy(archivePtr(),&backup,archiveSize());restoreArchive();
  assert(journal.route==7&&forged(142));
  key(27);keys("eg\r3\r");assert(scene==Squad&&journal.gear==1);picture("choose");

@@ -4,7 +4,7 @@
 using namespace quest;
 void shot(const char*n){draw();char f[60];sprintf(f,"%s-%d.ppm",n,W);FILE*o=fopen(f,"wb");fprintf(o,"P6 %d %d 255\n",W,H);for(C c:pixels){unsigned char b[]={(unsigned char)((c>>11)*255/31),(unsigned char)(((c>>5)&63)*255/63),(unsigned char)((c&31)*255/31)};fwrite(b,1,3,o);}fclose(o);}
 void type(const char*s){while(*s)key(*s++);}
-void settle(){for(int i=0;i<60&&phase;i++)advance();assert(!phase);}
+void settle(){for(int i=0;i<100&&phase;i++)advance();assert(!phase);}
 int main(){
  randomize(7);green=false;shot("home");
  type("2");assert(duo&&scene==Scan);shot("scan1");type("1234\n");assert(scene==Profile);shot("p1");

@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Barcode Quest: Player 2</title><style>
+*{box-sizing:border-box}body{margin:0;background:#0b0d1c;color:#fff2d4;font:17px system-ui,sans-serif}main{max-width:620px;margin:auto;padding:14px}
+h1{font:700 18px monospace;color:#ffcb4a;letter-spacing:1px;margin:4px 0 12px}img{width:100%;image-rendering:pixelated;border:2px solid #997456;min-height:120px;display:block}
+input,select,button,label.b{width:100%;padding:14px;margin:6px 0;border-radius:8px;border:2px solid #997456;background:#171b33;color:#fff2d4;font:600 18px monospace;display:block;text-align:center}
+button,label.b{background:#2b2f57;cursor:pointer}button:active{background:#ffcb4a;color:#111}button:disabled{opacity:.35}.row{display:flex;gap:8px}.big button{padding:26px 4px}
+#msg{min-height:1.5em;color:#7dffa0;text-align:center}[hidden]{display:none!important}</style>
+<main><h1>BARCODE QUEST &middot; PLAYER 2</h1>
+<section id="join"><p>Type the 4-digit code shown on the Cardputer.</p><input id="pin" inputmode="numeric" maxlength="4" autocomplete="off"><button id="go">Join</button></section>
+<section id="make" hidden><select id="world"></select><input id="code" placeholder="Barcode number or any text" autocomplete="off">
+<label class="b">Photo of a barcode<input id="photo" type="file" accept="image/*" capture="environment" hidden></label>
+<div class="row"><button id="luck">Random</button><button id="summon">Summon</button></div></section>
+<section id="play" hidden><img id="view" alt="Cardputer screen"><p id="msg"></p>
+<div class="row big" id="moves"><button data-m="0">HIT</button><button data-m="1">SPECIAL</button><button data-m="2">GUARD</button></div>
+<button id="next" data-m="3">READY</button><button id="swap">New creature</button></section>
+<p id="err" style="color:#ff8c8c;text-align:center"></p></main><script>
+const $=i=>document.getElementById(i);let token='',live=0;
+['Eclipse Keep','Everyday Mayhem','Farmageddon','Ocean Oddities','Cyber City','Jurassic Chaos'].forEach((n,i)=>$('world').add(new Option(n,i)));
+const show=id=>['join','make','play'].forEach(s=>$(s).hidden=s!==id);
+async function ask(path,args={},body){
+ const r=await fetch(path+'?'+new URLSearchParams({...args,t:token}),{method:body===undefined?'GET':'POST',body});
+ const d=await r.json();$('err').textContent=d.error||'';if(!r.ok&&!d.error)throw Error('left');return d}
+const lost=()=>{live++;$('err').textContent='The Cardputer left or the Wi-Fi dropped. Join again with its new code.';show('join')};
+const act=f=>async()=>{try{await f()}catch{lost()}};
+$('go').onclick=act(async()=>{const d=await ask('/join',{pin:$('pin').value.trim()},'');if(d.token){token=d.token;show('make')}});
+$('luck').onclick=()=>{$('code').value=Math.floor(Math.random()*1e10)};
+$('summon').onclick=act(async()=>{const d=await ask('/summon',{world:$('world').value},$('code').value);if(d.ok){show('play');loop(++live)}});
+$('swap').onclick=act(async()=>{live++;await ask('/leave',{},'');show('make')});
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=act(()=>ask('/pick',{move:b.dataset.m},'')));
+$('photo').onchange=act(async()=>{
+ const f=$('photo').files[0];$('photo').value='';if(!f)return;$('err').textContent='Reading...';
+ const im=await createImageBitmap(f),k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');
+ c.width=im.width*k;c.height=im.height*k;const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
+ const p=x.getImageData(0,0,c.width,c.height).data,g=new Uint8Array(c.width*c.height);
+ for(let i=0;i<g.length;i++)g[i]=p[4*i]*.3+p[4*i+1]*.59+p[4*i+2]*.11;
+ const d=await ask('/photo',{w:c.width,h:c.height},g);if(d.code)$('code').value=d.code});
+async function loop(run){
+ let n=0,bad=0;
+ while(run===live){
+  try{
+   const s=await ask('/state');bad=0;
+   if(run!==live)return;
+   const mine=s.ask&&!s.picked;
+   $('moves').hidden=s.ask===1;$('next').hidden=s.ask!==1;
+   document.querySelectorAll('[data-m]').forEach(b=>b.disabled=!mine);
+   document.querySelector('[data-m="1"]').disabled=!mine||s.gems<3;
+   $('msg').textContent=s.busy?'The Cardputer is in another duel':!s.linked?'Connecting...':s.picked?'Waiting for player 1':s.ask===2?'Your pick is hidden. You are on the right.':s.ask===1?'Press READY to go on':'';
+   await new Promise(ok=>{const im=new Image();im.onload=()=>{$('view').src=im.src;ok()};im.onerror=ok;im.src='/frame?t='+token+'&n='+n++});
+  }catch{if(++bad>4){if(run===live)lost();return}}
+  await new Promise(ok=>setTimeout(ok,120));
+ }}
+</script></html>

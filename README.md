@@ -14,19 +14,27 @@ Scan a barcode to summon a champion. All 48 fighters and 30 stages work offline.
 
 [Artwork and signature recipes](art/forge/README.md)
 
+## Wireless duels
+
+On a champion's profile press **W**. Both players open this screen, press **Enter** when the rival appears, and pick with **A/S/D** on their own device. Picks stay hidden. Best of three, base stats, no XP, like the shared-keyboard duel. No internet is needed, only the same Wi-Fi.
+
+- **Two Cardputers**: they find each other. A Zero and an ADV can duel too.
+- **Zero and a phone**: open the address shown on the Zero in the phone's browser (for example `http://192.168.43.120:8000`) and type the 4-digit code. The phone can type a code, photograph a barcode, or roll a random one. A phone hotspot works: connect the Zero to it. Hotel and cafe Wi-Fi often blocks devices from seeing each other.
+- **ADV**: put your Wi-Fi name and password on two lines in `bq/wifi.txt` on the microSD card. Without it, the ADV joins or starts a network named BARCODEQUEST (password ECLIPSE8), and the other device joins that.
+
 ## World Campaign and team battles
 
 On a solo champion’s profile, press **C** to enter the campaign. Beat six world bosses in order, then face Totality. Each victory saves your place. Use **A/D** to revisit earlier bosses and **Enter** to fight.
 
 - **3** opens team selection. Discover three species, pick two allies with **A/D** and **Enter**, then face three computer opponents. During a turn, press **1** or **2** to swap. Your opponent gets a free attack. Knockouts trigger a free replacement. All three allies earn XP when the match ends.
-- **E** opens training. Pick **A** for Striker (attack and speed) or **D** for Guardian (defense and health). Training bonuses apply at levels 3 and 6. Switch paths freely. The eight Eclipse fighters and the first four Everyday fighters have new Guardian bodies. Other Guardians use color variants. Fusions and legends keep their own artwork.
-- Bosses drop a Fang, Shell or Boots. Press **G** in training to cycle through your gear and the unequipped option. One item applies to your solo team. Two-player battles ignore upgrades.
-- From the title, press **F** for FusionDex. **A/D** browses, **W** skips ten, **S** finds a new recipe you can make and **Enter** opens the Forge. A silhouette becomes a permanent entry when you fuse. Existing active recipes are credited when loading a previous save.
+- **E** opens training. Striker adds attack and speed, Guardian adds defense and health. Training bonuses apply at levels 3 and 6. Switch paths freely. **A/D** moves between the three paths. The third, Mystic, makes specials stronger. Each path has its own name and effects, and fully evolved creatures wear a crown. Twelve Guardians have their own bodies.
+- There are 12 gear items. Each campaign boss drops one. Ordinary wins sometimes drop another, and clearing the tower or a full daily set always does until you own them all. Press **G** in training to cycle through your gear and the unequipped option. One item applies to your solo team. Two-player battles ignore upgrades.
+- From the title, press **F** for FusionDex. **A/D** browses, **W** skips ten, **E** skips a hundred, **S** finds a new recipe you can make and **Enter** opens the Forge. A silhouette becomes a permanent entry when you fuse. Existing active recipes are credited when loading a previous save.
 - Each world has a legendary form with about a 1 in 512 chance per distinct code. **L** at the title recalls the latest one in that world. Unlink to see its legendary form. Legendary specials grant a low-health damage boost, healing, a free gem, gem drain, armor penetration or growing damage in world order.
 
 Back up saves before upgrading. The expanded collection imports the previous 2,308-byte Dex. Earlier builds cannot load the expanded Dex.
 
-On Zero and web, check training for the daily challenge. Win a solo match with a lead from the featured world for a gear drop. The challenge rotates at midnight UTC when you return to the title. ADV uses campaign rewards offline.
+**Daily challenges**: press **D** on the title for three tasks. Each gives 2 XP, all three give new gear, and finishing sets on three days in a row earns the Crown. A new set starts at midnight. The ADV has no clock, so a finished set is replaced the next time it starts.
 
 ## BarcodeDex and solo progression
 
@@ -35,7 +43,7 @@ Press **B** on the title screen to browse 48 species. Use **A/D** to move, **W**
 - **Levels** follow each barcode in its own world. Finish a solo battle for 3 XP on a win or 1 XP on a loss. Each 6 XP increases the level, up to level 10. The gold meter fills toward your next level. Leaving early earns nothing.
 - **Evolution** happens automatically at levels 3 and 6. Each form has a new name and stat bonuses. All eight Everyday Mayhem creatures and the T. rex have two new full-body sprites each. Other species change color and sparkle. Try training the coffee cup into Brewbot and Lavabrew.
 - **Shinies** have an alternate palette and animated sparkles. Each barcode has about a 1 in 64 chance per world. Repeating that code gives the same result. Shininess is independent of rarity.
-- **Fusion** opens with **F** on a solo champion profile. Pick a discovery from another world with **A/D**, or press **S** to cycle through discovered signature partners. Press **Enter** to fuse. All 48 species have at least one signature pairing. The 143 signature recipes work in either order and each has its own artwork and move. Other matches use a color variant of the lead creature. Your special gains power and the partner's attack sound. It uses the stronger element against the rival. Press **F**, then **U** to unlink. Both creatures keep their experience.
+- **Fusion** opens with **F** on a solo champion profile. Pick a discovery from another world with **A/D**, or press **S** to cycle through discovered signature partners. Press **Enter** to fuse. All 48 species have at least one signature pairing. All 960 pairs have their own name, move and body. 143 signature recipes are hand-made and work in either order. The other 817 join the lead creature's head to the partner's body, so each has two looks. Your special gains power and the partner's attack sound. It uses the stronger element against the rival. Press **F**, then **U** to unlink. Both creatures keep their experience.
 - **Two-player duels** use base stats and award no XP. Both players can still show off shinies.
 
 Try **BurgerSaurus**. Choose Jurassic Chaos with **W 6** and summon **1007**. Return home with Esc, choose Everyday Mayhem with **W 2**, and summon **1001**. Press **F**, choose T. rex and press **Enter**. Earn three gems, then use **S** for Burger Blitz.
@@ -85,7 +93,7 @@ Codes generate the same base stats in all six worlds. The Zero can optionally us
 | Cardputer ADV · 240×135 | M5Stack U173 over Grove I²C | [ADV firmware and source](https://github.com/Revolution81/Cardputer-BarcodeQuest/raw/refs/heads/zero-dev/downloads/BarcodeQuest-ADV-U173.zip) | [ADV instructions](BarcodeQuest-ADV/README.md) |
 | Cardputer Zero · 320×170 | Built-in IMX219 camera | [Zero game and installer](https://github.com/Revolution81/Cardputer-BarcodeQuest/raw/refs/heads/zero-dev/downloads/BarcodeQuest-Zero-Camera.zip) | [Zero instructions](BarcodeQuest-Zero/README.md) |
 
-**ADV owners** — Use [ADV-U173-app.bin](BarcodeQuest-ADV/ADV-U173-app.bin) only with a compatible loader and a slot of at least 3,049,392 bytes. This build uses Huge APP (3 MB). The merged image is for standalone installation and can overwrite your launcher and saves. Back up first.
+**ADV owners** — Use [ADV-U173-app.bin](BarcodeQuest-ADV/ADV-U173-app.bin) only with a compatible loader and a slot of at least 2,889,536 bytes. This build uses Huge APP (3 MB). The merged image is for standalone installation and can overwrite your launcher and saves. Back up first.
 
 **Zero owners** — Follow the [Zero instructions](BarcodeQuest-Zero/README.md) to install with git. That adds home screen icons for playing and updating. The Lite model lacks the built-in camera.
 

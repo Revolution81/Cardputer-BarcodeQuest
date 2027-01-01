@@ -13,6 +13,7 @@ lib=build()
 import pygame as pg
 import numpy as np
 import zero_io
+from wireless import Wireless
 g=C.CDLL(str(lib))
 g.render.restype=g.dataPtr.restype=C.c_void_p
 g.randomize(int(time.time()*1000)&0x7fffffff)
@@ -38,7 +39,10 @@ if save.exists() and not args.test:
         g.validate()
         try:
             raw=bytes.fromhex(record.get('dex',''))
-            if len(raw) in (2308,g.archiveSize()): C.memmove(g.archivePtr(),raw,len(raw))
+            if g.archiveFits(len(raw)):
+                C.memmove(g.archivePtr(),raw,len(raw))
+                if len(raw)!=g.archiveSize():  # older versions cannot read the new size
+                    save.with_name(save.name+'.before-update').write_text(json.dumps(record))
         except (TypeError,ValueError):
             print('Invalid Dex record')
         mode=record.get('theme',0)
@@ -49,7 +53,10 @@ if save.exists() and not args.test:
         print('Could not read save')
 matches=Matches(g,cache)
 g.restoreArchive()
-g.setDay(int(time.time()//86400))
+def today():
+    now=time.localtime()
+    return int((time.time()+(now.tm_gmtoff or 0))//86400)
+g.setDay(today())
 def save_game():
     record={name:C.string_at(g.worldPtr(i),g.dataSize()).hex() for i,name in enumerate(slots)}
     record.update(theme=g.theme(),matches=cache,dex=C.string_at(g.archivePtr(),g.archiveSize()).hex())
@@ -109,9 +116,9 @@ def camera(cancel):
     results.put((cancel,code))
 g.submitCode.argtypes=[C.c_char_p,C.c_int]
 def frame():
-    data=(C.c_uint16*54400).from_address(g.render())
+    data=bytes((C.c_uint16*54400).from_address(g.render()))
     surface=pg.Surface((320,170),depth=16,masks=(63488,2016,31,0))
-    surface.get_buffer().write(bytes(data))
+    surface.get_buffer().write(data)
     if g.scanning() and preview and preview[0] is job:
         pic=preview[1]
         if mono:
@@ -137,10 +144,12 @@ def frame():
         if scan_font:
             label=scan_font.render(preview[2]+'    /    ENTER CANCEL',True,ink)
             surface.blit(label,label.get_rect(center=(160,158)))
+    if radio:radio.show(data)
     if args.fb:lcd.show(surface)
     else:
         screen.blit(pg.transform.scale(surface,screen.get_size()),(0,0));pg.display.flip()
 job=None
+radio=None
 if args.test:
     for k in '\r1234\r\rtas':
         g.press(ord(k));g.step();frame()
@@ -163,6 +172,7 @@ if args.fb:
         old=termios.tcgetattr(0);tty.setcbreak(0)
     if not keypad and not old:sys.exit('No keyboard available')
 clock=pg.time.Clock()
+radio=Wireless(g,os.environ.get('BQ_BROADCAST','255.255.255.255'))
 job=None
 try:
     while True:
@@ -189,14 +199,16 @@ try:
             token,code=results.get()
             if job is token and g.scanning():
                 if not code or not g.submitCode(code,len(code)):g.failed()
-        if g.state()==0:g.setDay(int(time.time()//86400))
+        if g.state()==0:g.setDay(today())
         g.step()
+        radio.step()
         if matches.poll() | g.changed():save_game()
         effect=g.audioEvent()
         play_effect(effect)
         frame();clock.tick(25)
 finally:
     if job:job.set()
+    radio.close()
     if old:termios.tcsetattr(0,termios.TCSADRAIN,old)
     if keypad:keypad.close()
     if args.fb:lcd.close()

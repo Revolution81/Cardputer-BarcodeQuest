@@ -37,6 +37,7 @@ for bits,stride,yoff in [(16,640,0),(16,704,0),(32,1280,170)]:
         assert len(title.getcolors(99999))>50
         tap('\r',*'1234','\r');profile=shot('profile')
         assert json.loads((tmp/'.barcode_quest_eclipse.json').read_text())
+        tap('w');lobby=shot('lobby');assert lobby.tobytes()!=profile.tobytes();tap('\x1b')  # wireless opens and closes
         tap('\r',*'321','\r');fight=shot('fight')
         def lit():
             im=shot();return [im.getpixel((x,158))[0]>200 for x in (4,111,218)]

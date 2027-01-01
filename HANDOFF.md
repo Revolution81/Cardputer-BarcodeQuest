@@ -34,14 +34,23 @@ Prioritize the Zero and keep updates installable directly from the device.
 
 - 8 creatures × 4 elements × normal or rare, 5-floor tower, 24-champion roster, saves, color and green palettes.
 - Two-player duel (2 on the title): ASD against JKL, hidden picks, best of three. Not yet tried by two people on hardware.
+- Added 2027-01-01 by Claude, tested only in simulation: wireless duels (W on a profile), all 960 fusions, 12 gear items, three daily tasks (D on the title), a third training path, charged specials with 8 finishers, ADV art on microSD.
 - Added by ChatGPT Dec 28-29 (see README): BarcodeDex, XP and evolution, shiny variants, fusion, World Campaign, team battles, training, legendary forms. Tests pass; not yet reported as tried on the device.
 - Barcodes and QR codes from the Zero camera, with no practical length limit.
 
 ## Known gaps
 
 - `BarcodeQuest-ADV/*.bin` and the ADV zip were rebuilt with duels and combat audio. Physical audio remains unverified.
+- ADV firmware is rebuilt with `tests/firmware.sh` (real libraries, compiles at 2.89 of 3 MB). microSD and Wi-Fi have never run on hardware.
 - The ADV sketch still limits scanned codes to about 96 bytes.
 - Not confirmed on the Zero: sound, very dense QR codes, updating over the phone hotspot.
+
+## How the new parts work
+
+- **Wireless**: both devices run the same fight from the same dice. Each repeats a 28-byte packet (`Packet` in `engine.h`) with its pick for the current turn over UDP 42101. Anything that changes fight results must also change `wireMagic`. `wireless.py` is the Zero side and also serves `phone.html`, whose player looks like another Cardputer to the engine.
+- **Fusions**: `recipes[]` are hand-made. `fuseBodies()` builds the rest at run time from the 48 base creatures, so they add nothing to the download. Names must stay unique (`tests/extras.cpp`).
+- **Dex save**: new fields go at the end of `Archive`, and `archiveFits()` must accept every older size. The Zero keeps a copy of the save as `~/.barcode_quest_eclipse.json.before-update` when it upgrades one.
+- **ADV art**: `art/sdcard.py` packs `forge.h` and `league.h` into `sdcard/bq/art.bin`. With `BQ_SD` defined those headers stay out of the firmware.
 
 ## Decisions to keep
 

@@ -15,8 +15,8 @@ const keys=['eclipse','pantry','farm','ocean','cyber','jurassic'].map(k=>k+'-sav
 const slot=i=>new Uint8Array(g.memory.buffer,g.worldPtr(i),g.dataSize());
 keys.forEach((name,i)=>{try{const b=JSON.parse(localStorage.getItem(name));if(b?.length===g.dataSize())slot(i).set(b)}catch{}});
 const archive=()=>new Uint8Array(g.memory.buffer,g.archivePtr(),g.archiveSize());
-try{const data=JSON.parse(localStorage.getItem('bq-dex-v1'));if(data?.length===2308||data?.length===g.archiveSize())archive().set(data)}catch{}
-g.validate();g.restoreArchive();g.setDay(Math.floor(Date.now()/86400000));try{g.restoreTheme(+localStorage.getItem('bq-theme'))}catch{}
+try{const data=JSON.parse(localStorage.getItem('bq-dex-v1'));if(g.archiveFits(data?.length|0))archive().set(data)}catch{}
+g.validate();g.restoreArchive();g.setDay(Math.floor(Date.now()/86400000-new Date().getTimezoneOffset()/1440));try{g.restoreTheme(+localStorage.getItem('bq-theme'))}catch{}
 g.palette(0);g.randomize(Date.now());let green=false,muted=false,audio,prev=-1;
 function color(){green=!green;g.palette(+green);palette.textContent=green?'Full color':'Four greens'}
 palette.onclick=color;mute.onclick=()=>{muted=!muted;if(audio){if(muted)audio.suspend();else audio.resume()}mute.textContent=muted?'Sound off':'Sound on'};
@@ -35,12 +35,12 @@ onkeydown=e=>{
  if(k){e.preventDefault();key(k)}
 };
 const actions=[
- ['Enter · Start','w Worlds','2 Duel','r Roster','b BarcodeDex','h Guide','f FusionDex','l Legend'],['Enter · Summon','x Random'],['Enter · Choose','a Previous','d Next'],['Enter · Challenge','f Fusion','c Campaign','3 Team','e Training'],['Enter · Duel','w Rival world','t Tower','x Random'],['a Hit','s Special','d Guard','1 Swap','2 Swap'],['Enter · Continue','r Replay'],['Enter · Return'],worlds.map((w,i)=>(i+1)+' '+w),['a Previous','d Next','w World','s Shiny','Enter · Use'],['a Previous','d Next','s Signature','Enter · Fuse','u Unlink'],['a Previous','d Next','Enter · Fight'],['a Previous','d Next','w +10','s Ready','Enter · Use'],['a Previous','d Next','Enter · Pick'],['a Striker','d Guardian','g Gear','Enter · Done']
+ ['Enter · Start','w Worlds','2 Duel','r Roster','b BarcodeDex','h Guide','f FusionDex','l Legend','d Daily'],['Enter · Summon','x Random'],['Enter · Choose','a Previous','d Next'],['Enter · Challenge','f Fusion','c Campaign','3 Team','e Training'],['Enter · Duel','w Rival world','t Tower','x Random'],['a Hit','s Special','d Guard','1 Swap','2 Swap'],['Enter · Continue','r Replay'],['Enter · Return'],worlds.map((w,i)=>(i+1)+' '+w),['a Previous','d Next','w World','s Shiny','Enter · Use'],['a Previous','d Next','s Signature','Enter · Fuse','u Unlink'],['a Previous','d Next','Enter · Fight'],['a Previous','d Next','w +10','e +100','s Ready','Enter · Use'],['a Previous','d Next','Enter · Pick'],['a Previous path','d Next path','g Gear','Enter · Done'],[],['Enter · Home']
 ];
 function buttons(row,list){row.replaceChildren();for(let s of list){const b=document.createElement('button');b.textContent=s.length>1?s[0].toUpperCase()+s.slice(1):s;b.onclick=()=>key(s.startsWith('Enter')?13:s==='⌫'?8:s.charCodeAt(0));row.append(b)}}
 function frame(advance=true){
  if(advance)g.step();
- if(!g.state())g.setDay(Math.floor(Date.now()/86400000));
+ if(!g.state())g.setDay(Math.floor(Date.now()/86400000-new Date().getTimezoneOffset()/1440));
  if(g.changed())try{
   const id=g.theme();localStorage.setItem(keys[id],JSON.stringify([...slot(id)]));
   localStorage.setItem('bq-theme',id);localStorage.setItem('bq-dex-v1',JSON.stringify([...archive()]));
@@ -59,7 +59,7 @@ function frame(advance=true){
  'Hit or guard to gain a gem. Spend three on a double-strength special. Guard acts first and halves incoming damage.',
  'Continue to advance after a tower victory. Replay repeats a duel or restarts the tower.',
  'Each element beats the next. Your champion heals between tower floors.', 'Press 1 through 6 to select a world. A and D preview fighters, Enter confirms, Esc cancels.',
- 'Choose a discovered fighter. Level up every six XP and evolve at levels 3 and 6.', 'Fuse with a discovery from another world to borrow its attack. U removes the link. Both fighters stay in the Dex.', 'Defeat six regional bosses and win the championship.', 'S finds a new recipe you can make.', 'Select two allies. Switch with 1 or 2 at the cost of a turn.', 'Choose a training path and equip a trophy.'
+ 'Choose a discovered fighter. Level up every six XP and evolve at levels 3 and 6.', 'Fuse with a discovery from another world to borrow its attack. U removes the link. Both fighters stay in the Dex.', 'Defeat six regional bosses and win the championship.', 'S finds a new recipe you can make.', 'Select two allies. Switch with 1 or 2 at the cost of a turn.', 'Choose a training path and equip your gear.','','Three new tasks every day. Finish all three for new gear.'
  ][state]}
  const a=new Uint16Array(g.memory.buffer,g.render(),32400);
  for(let i=0,j=0;i<a.length;i++){let v=a[i];im.data[j++]=(v>>11)*255/31;im.data[j++]=(v>>5&63)*255/63;im.data[j++]=(v&31)*255/31;im.data[j++]=255}
