@@ -9,6 +9,14 @@
 <script>
 (async()=>{
 const g=(await WebAssembly.instantiate(Uint8Array.from(atob('WASMBYTES'),c=>c.charCodeAt(0)))).instance.exports;
+if(typeof DecompressionStream!=='undefined'){
+ const zipped=Uint8Array.from(atob('SPRITEPACK'),c=>c.charCodeAt(0));
+ const stream=new Blob([zipped]).stream().pipeThrough(new DecompressionStream('gzip'));
+ const art=new Uint8Array(await new Response(stream).arrayBuffer());
+ if(art.length!==g.artBytes())throw Error('Incomplete fusion artwork');
+ new Uint8Array(g.memory.buffer,g.artDest(),art.length).set(art);
+ g.useArt(art.length);
+}
 const canv=document.querySelector('canvas'),ctx=canv.getContext('2d'),im=ctx.createImageData(240,135);
 const worlds=['Eclipse Keep','Everyday Mayhem','Farmageddon','Ocean Oddities','Cyber City','Jurassic Chaos'];
 const keys=['eclipse','pantry','farm','ocean','cyber','jurassic'].map(k=>k+'-save-v1');
@@ -35,7 +43,7 @@ onkeydown=e=>{
  if(k){e.preventDefault();key(k)}
 };
 const actions=[
- ['Enter · Start','w Worlds','2 Duel','r Roster','b BarcodeDex','h Guide','f FusionDex','l Legend','d Daily'],['Enter · Summon','x Random'],['Enter · Choose','a Previous','d Next'],['Enter · Challenge','f Fusion','c Campaign','3 Team','e Training'],['Enter · Duel','w Rival world','t Tower','x Random'],['a Hit','s Special','d Guard','1 Swap','2 Swap'],['Enter · Continue','r Replay'],['Enter · Return'],worlds.map((w,i)=>(i+1)+' '+w),['a Previous','d Next','w World','s Shiny','Enter · Use'],['a Previous','d Next','s Signature','Enter · Fuse','u Unlink'],['a Previous','d Next','Enter · Fight'],['a Previous','d Next','w +10','e +100','s Ready','Enter · Use'],['a Previous','d Next','Enter · Pick'],['a Previous path','d Next path','g Gear','Enter · Done'],[],['Enter · Home']
+ ['Enter · Start','w Worlds','2 Duel','r Roster','b BarcodeDex','h Guide','f FusionDex','l Legend','d Daily'],['Enter · Summon','x Random'],['Enter · Choose','a Previous','d Next'],['Enter · Challenge','f Fusion','c Campaign','3 Team','e Training'],['Enter · Duel','w Rival world','t Tower','x Random'],['a Hit','s Special','d Guard','1 Swap','2 Swap'],['Enter · Continue','r Replay'],['Enter · Return'],worlds.map((w,i)=>(i+1)+' '+w),['a Previous','d Next','w World','s Shiny','Enter · Use'],['a Previous','d Next','s Classic','Enter · Fuse','u Unlink'],['a Previous','d Next','Enter · Fight'],['a Previous','d Next','w +10','e +100','s Ready','Enter · Use'],['a Previous','d Next','Enter · Pick'],['a Previous path','d Next path','g Gear','Enter · Done'],[],['Enter · Home']
 ];
 function buttons(row,list){row.replaceChildren();for(let s of list){const b=document.createElement('button');b.textContent=s.length>1?s[0].toUpperCase()+s.slice(1):s;b.onclick=()=>key(s.startsWith('Enter')?13:s==='⌫'?8:s.charCodeAt(0));row.append(b)}}
 function frame(advance=true){

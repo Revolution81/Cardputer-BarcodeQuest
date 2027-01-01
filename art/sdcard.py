@@ -21,9 +21,13 @@ for t in range(125):
     records.append((lpal[t*64:t*64+64]+[0]*192, rows))
 out = root/'BarcodeQuest-ADV/sdcard/bq/art.bin'
 out.parent.mkdir(parents=True, exist_ok=True)
+import gzip
+extra=gzip.decompress((root/'BarcodeQuest-Zero/fusions.gz').read_bytes())
+assert len(extra)==817*(512+S*S)
 with out.open('wb') as f:
-    f.write(struct.pack('<4sIII', b'BQA1', len(records), S, 0))
+    f.write(struct.pack('<4sIII', b'BQA1', len(records)+817, S, 0))
     for pal, idx in records:
         assert len(pal) == 256 and len(idx) == S*S
         f.write(array.array('H', pal).tobytes()+bytes(idx))
-print(out.stat().st_size, 'bytes,', len(records), 'pictures')
+    f.write(extra)
+print(out.stat().st_size, 'bytes,', len(records)+817, 'pictures')

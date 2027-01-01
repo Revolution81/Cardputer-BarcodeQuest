@@ -84,6 +84,10 @@ Back up saves before upgrading. The expanded collection imports the previous 2,3
 
 **Daily challenges**: press **D** on the title for three tasks. Each gives 2 XP, all three give new gear, and finishing sets on three days in a row earns the Crown. A new set starts at midnight. The ADV has no clock, so a finished set is replaced the next time it starts.
 
+## Fusion artwork
+
+BQ Update installs the compressed artwork with the game. Existing linked champions get their new artwork automatically. To try Burger + Wyrm, enter `1000` in Eclipse Keep, then `1001` in Everyday Mayhem. On the burger profile press **F**, use **A/D** to preview Wyrm and press **Enter**. **S** only cycles through the original 143 classic recipes.
+
 ## BarcodeDex and solo progression
 
 Press **B** on the title screen to browse 48 species. Use **A/D** to move, **W** or **1–6** to change worlds, **S** to toggle a collected shiny, and **Enter** to play. Silhouettes are undiscovered. Older discoveries without a saved champion need one more scan. The Dex keeps the most trained champion and the first shiny per species. The separate roster still holds 24 recent champions per world.
@@ -91,7 +95,7 @@ Press **B** on the title screen to browse 48 species. Use **A/D** to move, **W**
 - **Levels** follow each barcode in its own world. Finish a solo battle for 3 XP on a win or 1 XP on a loss. Each 6 XP increases the level, up to level 10. The gold meter fills toward your next level. Leaving early earns nothing.
 - **Evolution** happens automatically at levels 3 and 6. Each form has a new name and stat bonuses. All eight Everyday Mayhem creatures and the T. rex have two new full-body sprites each. Other species change color and sparkle. Try training the coffee cup into Brewbot and Lavabrew.
 - **Shinies** have an alternate palette and animated sparkles. Each barcode has about a 1 in 64 chance per world. Repeating that code gives the same result. Shininess is independent of rarity.
-- **Fusion** opens with **F** on a solo champion profile. Pick a discovery from another world with **A/D**, or press **S** to cycle through discovered signature partners. Press **Enter** to fuse. All 48 species have at least one signature pairing. All 960 pairs have their own name, move and body. 143 signature recipes are hand-made and work in either order. The other 817 join the lead creature's head to the partner's body, so each has two looks. Your special gains power and the partner's attack sound. It uses the stronger element against the rival. Press **F**, then **U** to unlink. Both creatures keep their experience.
+- **Fusion** opens with **F** on a solo champion profile. Pick a discovery from another world with **A/D**, or press **S** to cycle through the original 143 classic recipes you can make. Press **Enter** to fuse. All 960 pairs have their own name and move. Every pair has a complete illustration shared by both orders. The lead still determines your stats. A fusion keeps its artwork when the lead evolves. Your special gains power and the partner's attack sound. It uses the stronger element against the rival. Press **F**, then **U** to unlink. Both creatures keep their experience.
 - **Two-player duels** use base stats and award no XP. Both players can still show off shinies.
 
 Try **BurgerSaurus**. Choose Jurassic Chaos with **W 6** and summon **1007**. Return home with Esc, choose Everyday Mayhem with **W 2**, and summon **1001**. Press **F**, choose T. rex and press **Enter**. Earn three gems, then use **S** for Burger Blitz.

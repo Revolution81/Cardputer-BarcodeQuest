@@ -15,6 +15,14 @@ import numpy as np
 import zero_io
 from wireless import Wireless
 g=C.CDLL(str(lib))
+# Stream directly into the fixed bank. Reading through EOF also checks the gzip CRC.
+import gzip
+g.artDest.restype=C.c_void_p
+art_size=g.artBytes()
+with gzip.open(root/'fusions.gz','rb') as bank:
+    count=bank.readinto((C.c_uint8*art_size).from_address(g.artDest()))
+    if bank.read(1) or not g.useArt(count):
+        sys.exit('Incomplete fusion artwork. Run BQ Update again.')
 g.render.restype=g.dataPtr.restype=C.c_void_p
 g.randomize(int(time.time()*1000)&0x7fffffff)
 g.palette(args.dmg)

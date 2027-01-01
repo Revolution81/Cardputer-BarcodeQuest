@@ -315,7 +315,11 @@ int customTile(const Fighter &f){
  if(f.skin)return 60+f.skin;
  int id=f.worldId*8+f.kind;
  if(f.path==1&&f.form&&!f.link&&id<12)return 74+id;
- if(auto r=recipe(id,f.link-1))return r->tile;
+ // A fusion always owns the silhouette, even after the lead evolves.
+ if(f.link){
+  if(auto r=recipe(id,f.link-1))return r->tile;
+  return -1;
+ }
  if(f.form){
   if(id==8)return f.form;
   if(id>=9&&id<=15)return 25+(id-9)*2+f.form-1;
@@ -1154,9 +1158,40 @@ int light(C p){return (p>>11)*6+((p>>5)&63)*5+(p&31)*2;}
 // seam is where the two outlines fit best.
 constexpr int hybridTile=1000;
 C hybrid[S*S];int hybridOf=-1;
+// Non-signature records follow pairAt() in the same order as the saved Dex bits.
+// Keep the procedural version as a fallback for an absent or older ADV card.
+constexpr int firstExtra=186,artSide=76,artStride=512+artSide*artSide;
+constexpr int extraCount=pairCount-recipeCount;
+static_assert(extraCount==817,"Regenerate the fusion pack after editing recipes");
+#ifdef BQ_SD
+bool loadTile(int tile,C *out);
+static_assert(S==artSide);
+bool illustrated(int i){return loadTile(firstExtra+i,hybrid);}
+#else
+static uint8_t extraArt[extraCount*artStride];
+static bool packLoaded=false;
+extern "C" uint8_t* artDest(){return extraArt;}
+extern "C" int artBytes(){return sizeof extraArt;}
+extern "C" int useArt(int size){
+ hybridOf=-1;
+ packLoaded=size==sizeof extraArt;
+ return packLoaded;
+}
+bool illustrated(int i){
+ if(!packLoaded)return false;
+ const uint8_t* record=extraArt+i*artStride;
+ for(int y=0;y<S;y++)for(int x=0;x<S;x++){
+  int index=record[512+((2*y+1)*artSide/(2*S))*artSide+(2*x+1)*artSide/(2*S)];
+  hybrid[y*S+x]=C(record[index*2]|(record[index*2+1]<<8));
+ }
+ return true;
+}
+#endif
 void fuseBodies(int lead,int body){
  if(hybridOf==lead*48+body)return;
  hybridOf=lead*48+body;
+ int i=pairOf(lead,body);
+ if(i>=recipeCount&&illustrated(i-recipeCount))return;
  static int16_t from[2][S],to[2][S];
  int top[2]={S,S};
  for(int n=0;n<2;n++)for(int y=S-1;y>=0;y--){
@@ -1196,7 +1231,7 @@ const C* tileArt(int tile){
  t.tile=tile;t.used=tick+1;t.ok=loadTile(tile,t.data);
  return t.ok?t.data:nullptr;
 }
-extern "C" void forgetTiles(){for(auto &t:slots)t.tile=-1;}
+extern "C" void forgetTiles(){hybridOf=-1;for(auto &t:slots)t.tile=-1;}
 #endif
 int headX,headY; // top of the last body drawn, near its middle
 void sprite(int k,int x,int foot,bool flip,bool flash=false,int setting=world,bool foil=false,bool hidden=false,int hue=0,int tile=-1){
@@ -1299,7 +1334,7 @@ void hero(const Fighter &f,int x,int foot,bool flip=false,bool flash=false,bool 
  if(lost)tile=-1;
  if(f.link&&!hidden&&tile<0&&!f.skin){fuseBodies(idOf(f),f.link-1);tile=hybridTile;}
  int hue=hidden||f.link?0:f.skin?(lost?gold:0):f.path==1&&r?blue:f.path==2&&r?0xbd5f:tile>=0?0:r==2?gold:r?aura:0;
- bool marks=r&&!f.skin;
+ bool marks=r&&!f.skin&&!f.link;
  if(marks)pathBack(f,x,foot);
  sprite(f.kind,x,foot,flip,flash,f.worldId,foil,hidden,hue,tile);
  if(marks){
@@ -1702,7 +1737,7 @@ void draw(){
   }else center(x,y,known(dexId)?"RESCAN TO USE":"SCAN TO REVEAL",mint);
   center(m,H-10,"A/D PICK  W WORLD  S SHINY  ENTER USE");
  }else if(scene==Forge){
-  center(m,4,notice?"NO SPECIAL PAIR YET":recipe(idOf(team[0]),linkId)?"- SIGNATURE FUSION -":"- FUSION FORGE -",gold);
+  center(m,4,notice?"NO CLASSIC PAIR":recipe(idOf(team[0]),linkId)?"- CLASSIC FUSION -":"- FUSION FORGE -",gold);
   if(linkId<0){
    box(m-107,h-27,214,55);center(m,h-16,"NO PARTNER YET",gold);
    center(m,h-3,"SUMMON A CHAMPION IN ANOTHER");
@@ -1717,7 +1752,7 @@ void draw(){
    Fighter donor=summon(journal.champ[linkId],linkId/8);dress(donor,linkId%8);
    print(x-51,h-1,typeName(donor),accents[linkId/8]);print(x+19,h-1,element[donor.e],tint[donor.e]);center(x,h+10,titles[linkId/8],blue);
    center(x,h+26,moveName(f),gold);
-   center(m,H-10,"A/D PICK  S ART  ENTER FUSE  U UNLINK");
+   center(m,H-10,"A/D PICK S CLASSIC ENTER FUSE U UNLINK");
   }
  }
  else if(scene==Picker){

@@ -15,9 +15,20 @@ for target in adv zero; do
     (cd "$work" && ./test)
   done
 done
+gzip -dc BarcodeQuest-Zero/fusions.gz > "$work/extra.raw"
+for mode in zero flash card; do
+ flags=(-IBarcodeQuest-ADV/BarcodeQuestADV)
+ data="$work/extra.raw"
+ if [ "$mode" = zero ]; then flags=(-DZERO -IBarcodeQuest-Zero/engine); fi
+ if [ "$mode" = card ]; then flags+=(-DBQ_SD); data="$PWD/BarcodeQuest-ADV/sdcard/bq/art.bin"; fi
+ g++ -std=c++17 -O2 "${flags[@]}" tests/artwork.cpp -o "$work/visual"
+ (cd "$work" && ./visual "$data")
+done
 g++ -std=c++17 -O2 -IBarcodeQuest-ADV/BarcodeQuestADV tests/sdtest.cpp -o "$work/flash"
 g++ -std=c++17 -O2 -DBQ_SD -IBarcodeQuest-ADV/BarcodeQuestADV tests/sdtest.cpp -o "$work/card"
-[ "$("$work/flash")" = "$("$work/card" BarcodeQuest-ADV/sdcard/bq/art.bin)" ] && "$work/card" >/dev/null && echo "ADV microSD art matches, and the game runs without a card"
+[ "$("$work/flash" "$work/extra.raw")" = "$("$work/card" BarcodeQuest-ADV/sdcard/bq/art.bin)" ]
+"$work/card" >/dev/null
+echo "ADV microSD art matches, and the game runs without a card"
 python3 BarcodeQuest-Zero/game.py --test
 python3 tests/qrtest.py
 python3 tests/linear.py

@@ -17,6 +17,9 @@ U all=1;
 void look(){draw();for(C c:pixels)all=(all^c)*16777619u;}
 int main(int n,char **v){
  green=false;card=n>1?fopen(v[1],"rb"):nullptr;
+#ifndef BQ_SD
+ assert(card&&fread(artDest(),1,artBytes(),card)==size_t(artBytes())&&useArt(artBytes()));
+#endif
  for(int i=0;i<48;i++)for(U s=1;;s+=2)if(summon(s,i/8).kind==i%8){journal.champ[i]=s;break;}
  scene=Gallery;
  for(entry=0;entry<pairCount+6;entry+=entry<recipeCount?1:entry<pairCount-60?53:1){

@@ -34,7 +34,9 @@ void openCard(){
  if(!card)return;
  art=SD.open("/bq/art.bin");
  uint32_t head[4]={};
- if(art&&(art.size()!=16+186u*(512+quest::S*quest::S)||art.read((uint8_t*)head,16)!=16||head[0]!=0x31415142||head[2]!=quest::S))art.close();
+ if(art&&(art.read((uint8_t*)head,16)!=16||head[0]!=0x31415142||head[2]!=quest::S||
+    (head[1]!=186&&head[1]!=quest::firstExtra+quest::extraCount)||
+    art.size()!=16+head[1]*(512+quest::S*quest::S)))art.close();
 }
 
 // Wireless duels. Uses the Wi-Fi in /bq/wifi.txt (name, then password). Without

@@ -8,14 +8,14 @@ Back up your current firmware and saves. For a normal Arduino upload open Barcod
 
 The compiled images are alternatives. Choose only one.
 
-- ADV-U173-app.bin is the application for a compatible app loader with an app slot of at least 2,889,536 bytes. Check the slot size before installing. M5Launcher compatibility has not been verified. Do not write this image at address 0.
+- ADV-U173-app.bin is the application for a compatible app loader with an app slot of at least 2,889,760 bytes. Check the slot size before installing. M5Launcher compatibility has not been verified. Do not write this image at address 0.
 - ADV-U173-merged.bin is for a standalone installation at address 0x0. It replaces the bootloader and partition table and can erase the launcher and saves. With esptool 5, substitute your actual serial port for COM5.
 
     python -m esptool --chip esp32s3 --port COM5 write-flash 0x0 ADV-U173-merged.bin
 
 ## microSD card
 
-Copy the `bq` folder from `sdcard/` to the top of a FAT32 card, so the card has `/bq/art.bin` (1.2 MB). It holds the hand-made fusions, evolved bodies and boss art. The game also runs without the card: fusions are then drawn from their two parents, and bosses use recolored creatures.
+Copy the `bq` folder from `sdcard/` to the top of a FAT32 card, so the card has `/bq/art.bin` (6.3 MB). Replace the previous art.bin when updating the firmware. This file holds all 960 fusions, evolved bodies and boss art. Keep any existing wifi.txt on the card. The game also runs without the card: fusions are then drawn from their two parents, and bosses use recolored creatures.
 
 ## Scan
 
@@ -62,7 +62,7 @@ Press **B** on the title screen to browse 48 species. Use **A/D** to move, **W**
 - **Levels** follow each barcode in its own world. Finish a solo battle for 3 XP on a win or 1 XP on a loss. Each 6 XP increases the level, up to level 10. The gold meter fills toward your next level. Leaving early earns nothing.
 - **Evolution** happens automatically at levels 3 and 6. Each form has a new name and stat bonuses. All eight Everyday Mayhem creatures and the T. rex have two new full-body sprites each. Other species change color and sparkle. Try training the coffee cup into Brewbot and Lavabrew.
 - **Shinies** have an alternate palette and animated sparkles. Each barcode has about a 1 in 64 chance per world. Repeating that code gives the same result. Shininess is independent of rarity.
-- **Fusion** opens with **F** on a solo champion profile. Pick a discovery from another world with **A/D**, or press **S** to cycle through discovered signature partners. Press **Enter** to fuse. All 48 species have at least one signature pairing. All 960 pairs have their own name, move and body. 143 signature recipes are hand-made and work in either order. The other 817 join the lead creature's head to the partner's body, so each has two looks. Your special gains power and the partner's attack sound. It uses the stronger element against the rival. Press **F**, then **U** to unlink. Both creatures keep their experience.
+- **Fusion** opens with **F** on a solo champion profile. Pick a discovery from another world with **A/D**, or press **S** to cycle through the original 143 classic recipes you can make. Press **Enter** to fuse. All 960 pairs have their own name and move. Every pair has a complete illustration shared by both orders. The lead still determines your stats. A fusion keeps its artwork when the lead evolves. Your special gains power and the partner's attack sound. It uses the stronger element against the rival. Press **F**, then **U** to unlink. Both creatures keep their experience.
 - **Two-player duels** use base stats and award no XP. Both players can still show off shinies.
 
 Try **BurgerSaurus**. Choose Jurassic Chaos with **W 6** and summon **1007**. Return home with Esc, choose Everyday Mayhem with **W 2**, and summon **1001**. Press **F**, choose T. rex and press **Enter**. Earn three gems, then use **S** for Burger Blitz.

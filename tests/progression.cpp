@@ -72,7 +72,9 @@ int main(){
   auto f=summon(journal.champ[a],a/8);develop(f,b);
   assert(f.link==b+1&&strlen(f.name)<=12&&strlen(moveName(f))<=16);
  }
+#ifndef BQ_SD
  static_assert(sizeof(forgeIdx)==61*S*S);
+#endif
  bool used[186]={},covered[48]={};
  for(auto &r:recipes){
   assert(r.a/8!=r.b/8&&recipe(r.b,r.a)==&r&&recipe(r.a,r.b)==&r);
