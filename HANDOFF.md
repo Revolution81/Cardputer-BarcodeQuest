@@ -3,7 +3,7 @@
 Shared notes for whoever works on this next: Claude, ChatGPT or a person.
 **Read this first. Update it in the same commit as your change.** Keep it short and current: edit lines instead of adding a diary, since git history already has one.
 
-_Last updated: 2026-12-26 by Claude_
+_Last updated: 2027-01-01 by Claude_
 
 ## Rules for working here
 
@@ -24,6 +24,8 @@ A barcode monster battler for two handhelds. The same code makes the same fighte
 
 Prioritize the Zero and keep updates installable directly from the device.
 
+**The user is in Namibia on a slow connection.** Keep changes and replies small, push finished pieces often, and do not rebuild large files that did not change. BQ Update now downloads only `BarcodeQuest-Zero/`, so everything the Zero needs must stay in that folder.
+
 **Update loop:** push to `zero-dev`, then the user opens **BQ Update** on the Zero. It pulls, runs `game.py --test`, and returns to the old version if that fails.
 
 ## Working features
@@ -32,6 +34,7 @@ Prioritize the Zero and keep updates installable directly from the device.
 
 - 8 creatures × 4 elements × normal or rare, 5-floor tower, 24-champion roster, saves, color and green palettes.
 - Two-player duel (2 on the title): ASD against JKL, hidden picks, best of three. Not yet tried by two people on hardware.
+- Added by ChatGPT Dec 28-29 (see README): BarcodeDex, XP and evolution, shiny variants, fusion, World Campaign, team battles, training, legendary forms. Tests pass; not yet reported as tried on the device.
 - Barcodes and QR codes from the Zero camera, with no practical length limit.
 
 ## Known gaps

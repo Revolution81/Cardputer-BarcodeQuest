@@ -17,6 +17,12 @@ main() {
   export GIT_TERMINAL_PROMPT=0
   export OPENBLAS_NUM_THREADS=1
   old=$(git rev-parse HEAD) || return 1
+  # The Zero needs one folder. Skip the art sources, ADV builds and zips, which
+  # made updates about 50 times bigger. Not for a copy with local changes.
+  if [ "$(git config remote.origin.partialclonefilter)" != blob:none ] && [ -z "$(git status --porcelain)" ]; then
+    git sparse-checkout set --no-cone /BarcodeQuest-Zero/ && git config remote.origin.promisor true &&
+      git config remote.origin.partialclonefilter blob:none
+  fi
   echo "Downloading from GitHub..."
   # Keep pack processing small and abort stalled HTTP transfers.
   # Git only integrates a successfully fetched fast-forward.

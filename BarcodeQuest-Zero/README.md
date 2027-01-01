@@ -16,7 +16,8 @@ If the network drops before the download completes, you can try the new game off
 In the Zero's terminal or over SSH, on Wi-Fi:
 
     sudo apt-get update && sudo apt-get install -y git
-    git clone --depth 1 -b zero-dev https://github.com/Revolution81/Cardputer-BarcodeQuest ~/bq
+    git clone --depth 1 --filter=blob:none --sparse -b zero-dev https://github.com/Revolution81/Cardputer-BarcodeQuest ~/bq
+    git -C ~/bq sparse-checkout set --no-cone /BarcodeQuest-Zero/
     bash ~/bq/BarcodeQuest-Zero/install.sh
 
 This installs the dependencies, builds the engine with g++, prints a screen, keypad and camera check, and adds two home screen icons:
