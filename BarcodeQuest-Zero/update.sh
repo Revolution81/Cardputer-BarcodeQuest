@@ -23,13 +23,14 @@ main() {
     git sparse-checkout set --no-cone /BarcodeQuest-Zero/ && git config remote.origin.promisor true &&
       git config remote.origin.partialclonefilter blob:none
   fi
+  # The change summary after a pull would fetch every skipped file after all.
   echo "Downloading from GitHub..."
   # Keep pack processing small and abort stalled HTTP transfers.
   # Git only integrates a successfully fetched fast-forward.
 
   if ! git -c pack.threads=1 -c core.deltaBaseCacheLimit=8m -c core.packedGitWindowSize=4m \
       -c core.packedGitLimit=16m -c gc.auto=0 -c http.maxRequests=1 \
-      -c http.lowSpeedLimit=256 -c http.lowSpeedTime=45 pull --progress --no-tags --ff-only; then
+      -c http.lowSpeedLimit=256 -c http.lowSpeedTime=45 -c merge.stat=false -c diff.renames=false pull --no-stat --progress --no-tags --ff-only; then
     echo "Download or checkout failed. See ~/bq-update.log."; return 1
   fi
   new=$(git rev-parse HEAD)
