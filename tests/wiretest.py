@@ -130,6 +130,20 @@ assert call('/summon',b'1007',t=t,world=5)['ok']
 assert until(lambda:call('/state',t=t)['ask']==1)
 assert call('/pick',b'',t=t,move=3)['ok'];tap(a,'\r');assert until(lambda:a.state()==FIGHT)
 assert call('/frame',t=t)[:4]==b'\x89PNG'
+# the live view: rebuild frames from the changed pixels
+import zlib
+with urllib.request.urlopen(web+'/stream?t='+t,timeout=10) as f:
+    unpack=zlib.decompressobj();raw=b'';began=time.time();wire_bytes=0
+    while len(raw)<30*108808:
+        piece=f.read1(65536);wire_bytes+=len(piece);raw+=unpack.decompress(piece)
+    spent=time.time()-began
+view=np.zeros(54400,np.uint16)
+for i in range(30):
+    part=raw[i*108808:(i+1)*108808];view^=np.frombuffer(part[8:],np.uint16)
+assert part[0]==2 and part[2]==1 and part[4]==0
+assert (view==np.frombuffer(C.string_at(a.render(),108800),np.uint16)).mean()>.8
+assert wire_bytes<30*108808*.25,'stream is too big'
+print(f'Live view: {30/spent:.0f} frames a second, {wire_bytes/30/1024:.1f} KB each')
 if len(sys.argv)>1:(pathlib.Path(sys.argv[1])/'phoneview.png').write_bytes(call('/frame',t=t))
 assert not call('/pick',b'',t=t,move=1)['ok']  # no gems yet
 def play():

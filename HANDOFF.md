@@ -3,7 +3,7 @@
 Shared notes for whoever works on this next: Claude, ChatGPT or a person.
 **Read this first. Update it in the same commit as your change.** Keep it short and current: edit lines instead of adding a diary, since git history already has one.
 
-_Last updated: 2027-01-01 by ChatGPT_
+_Last updated: 2027-01-01 by Claude_
 
 ## Rules for working here
 
@@ -34,7 +34,8 @@ To minimize downloads, keep changes and replies small, push finished pieces ofte
 
 - 8 creatures × 4 elements × normal or rare, 5-floor tower, 24-champion roster, saves, color and green palettes.
 - Two-player duel (2 on the title): ASD against JKL, hidden picks, best of three. Not yet tried by two people on hardware.
-- Added 2027-01-01 by Claude, tested only in simulation: wireless duels (W on a profile), all 960 fusions, 12 gear items, three daily tasks (D on the title), a third training path, charged specials with 8 finishers, ADV art on microSD.
+- Phone as player 2 confirmed on the device 2027-01-01. The user found animations choppy, so drawing was made smooth the same day (not yet confirmed).
+- Added 2027-01-01 by Claude, otherwise tested only in simulation: wireless duels (W on a profile), all 960 fusions, 12 gear items, three daily tasks (D on the title), a third training path, charged specials with 8 finishers, ADV art on microSD.
 - Added by ChatGPT Dec 28-29 (see README): BarcodeDex, XP and evolution, shiny variants, fusion, World Campaign, team battles, training, legendary forms. Tests pass; not yet reported as tried on the device.
 - Barcodes and QR codes from the Zero camera, with no practical length limit.
 
@@ -47,6 +48,8 @@ To minimize downloads, keep changes and replies small, push finished pieces ofte
 
 ## How the new parts work
 
+- **Smooth motion**: rules still run 25 steps a second (wireless needs that), drawing runs at 50. `setBlend()` says how far a frame is between two steps. In drawing code use `at` (`age+blend`) for positions and plain `age` only for flicker. Do not move things in whole-step jumps.
+- **Phone live view**: `/stream` is one zlib stream of 8 status bytes plus the XOR of each frame with the one before, about 9 KB a frame.
 - **Wireless**: both devices run the same fight from the same dice. Each repeats a 28-byte packet (`Packet` in `engine.h`) with its pick for the current turn over UDP 42101. Anything that changes fight results must also change `wireMagic`. `wireless.py` is the Zero side and also serves `phone.html`, whose player looks like another Cardputer to the engine.
 - **Fusions** — 143 original recipes plus 817 whole-body illustrations in `BarcodeQuest-Zero/fusions.gz`. Keep `pairAt()` order stable. Fusions take precedence over evolution and training decorations. `tests/artwork.cpp` checks both orders and a saved level-3 Burger + Wyrm.
 - **Dex save**: new fields go at the end of `Archive`, and `archiveFits()` must accept every older size. The Zero keeps a copy of the save as `~/.barcode_quest_eclipse.json.before-update` when it upgrades one.

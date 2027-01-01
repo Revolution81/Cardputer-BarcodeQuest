@@ -84,6 +84,12 @@ function frame(advance=true){
   }
   let o=audio.createOscillator(),v=audio.createGain(),n=audio.currentTime;o.type='square';o.frequency.value=[0,640,988,330,130,220,98,1320][t];v.gain.value=.035;v.gain.exponentialRampToValueAtTime(.0001,n+.18);o.connect(v).connect(audio.destination);o.start();o.stop(n+.2)}
 }
-frame();setInterval(frame,40)
+let last=performance.now(),lag=0;
+function paint(now){
+ lag=Math.min(lag+now-last,120);last=now;
+ while(lag>=40){g.step();lag-=40}
+ g.setBlend(lag*256/40);frame(false);requestAnimationFrame(paint)
+}
+frame();requestAnimationFrame(paint)
 })()
 </script></html>

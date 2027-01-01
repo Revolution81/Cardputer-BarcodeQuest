@@ -151,8 +151,15 @@ void loop(){
   saves.putUChar("world",quest::theme());
   saves.putBytes("dex1",&quest::journal,sizeof quest::journal);
  }
- if(millis()-lastFrame<40){delay(1);return;}
- lastFrame=millis();
+ if(millis()-lastFrame<40){ // between game steps: draw the movement in between
+  static uint32_t drawn;
+  if(millis()-drawn<18){delay(1);return;}
+  drawn=millis();
+  quest::setBlend((drawn-lastFrame)*256/40);
+  M5Cardputer.Display.pushImage(0,0,240,135,quest::render());
+  return;
+ }
+ lastFrame=millis()-lastFrame<80?lastFrame+40:millis();
  if(active){
   if(reader.getDecodeReadyStatus()==1){
    uint16_t n=reader.getDecodeLength();
@@ -177,5 +184,6 @@ void loop(){
  const int hz[]={0,640,988,330,130,220,98,1320};
  if(auto pcm=quest::combatPCM(toneId))M5Cardputer.Speaker.playRaw(pcm,quest::combatSize(),quest::combatRate(),false,1,0,true);
  else if(toneId>0&&toneId<8)M5Cardputer.Speaker.tone(hz[toneId],toneId==1?24:125);
+ quest::setBlend(0);
  M5Cardputer.Display.pushImage(0,0,240,135,quest::render());
 }

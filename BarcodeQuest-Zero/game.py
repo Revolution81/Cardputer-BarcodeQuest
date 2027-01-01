@@ -180,6 +180,8 @@ if args.fb:
         old=termios.tcgetattr(0);tty.setcbreak(0)
     if not keypad and not old:sys.exit('No keyboard available')
 clock=pg.time.Clock()
+STEP=.04  # the rules run 25 times a second, drawing runs at 50
+before=time.monotonic();lag=0
 radio=Wireless(g,os.environ.get('BQ_BROADCAST','255.255.255.255'))
 job=None
 try:
@@ -208,12 +210,15 @@ try:
             if job is token and g.scanning():
                 if not code or not g.submitCode(code,len(code)):g.failed()
         if g.state()==0:g.setDay(today())
-        g.step()
-        radio.step()
+        now=time.monotonic();lag=min(lag+now-before,STEP*3);before=now
+        while lag>=STEP:
+            g.step();radio.step();lag-=STEP
+        g.setBlend(int(lag/STEP*256))
         if matches.poll() | g.changed():save_game()
         effect=g.audioEvent()
         play_effect(effect)
-        frame();clock.tick(25)
+        frame()
+        clock.tick(25 if g.scanning() else 50)  # leave the processor to the barcode reader
 finally:
     if job:job.set()
     radio.close()

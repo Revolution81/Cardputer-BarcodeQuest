@@ -8,7 +8,7 @@ Back up your current firmware and saves. For a normal Arduino upload open Barcod
 
 The compiled images are alternatives. Choose only one.
 
-- ADV-U173-app.bin is the application for a compatible app loader with an app slot of at least 2,889,760 bytes. Check the slot size before installing. M5Launcher compatibility has not been verified. Do not write this image at address 0.
+- ADV-U173-app.bin is the application for a compatible app loader with an app slot of at least 2,891,616 bytes. Check the slot size before installing. M5Launcher compatibility has not been verified. Do not write this image at address 0.
 - ADV-U173-merged.bin is for a standalone installation at address 0x0. It replaces the bootloader and partition table and can erase the launcher and saves. With esptool 5, substitute your actual serial port for COM5.
 
     python -m esptool --chip esp32s3 --port COM5 write-flash 0x0 ADV-U173-merged.bin

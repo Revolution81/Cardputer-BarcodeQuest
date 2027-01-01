@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Barcode Quest: Player 2</title><style>
 *{box-sizing:border-box}body{margin:0;background:#0b0d1c;color:#fff2d4;font:17px system-ui,sans-serif}main{max-width:620px;margin:auto;padding:14px}
-h1{font:700 18px monospace;color:#ffcb4a;letter-spacing:1px;margin:4px 0 12px}img{width:100%;image-rendering:pixelated;border:2px solid #997456;min-height:120px;display:block}
+h1{font:700 18px monospace;color:#ffcb4a;letter-spacing:1px;margin:4px 0 12px}canvas{width:100%;image-rendering:pixelated;border:2px solid #997456;min-height:120px;display:block}
 input,select,button,label.b{width:100%;padding:14px;margin:6px 0;border-radius:8px;border:2px solid #997456;background:#171b33;color:#fff2d4;font:600 18px monospace;display:block;text-align:center}
 button,label.b{background:#2b2f57;cursor:pointer}button:active{background:#ffcb4a;color:#111}button:disabled{opacity:.35}.row{display:flex;gap:8px}.big button{padding:26px 4px}
 #msg{min-height:1.5em;color:#7dffa0;text-align:center}[hidden]{display:none!important}</style>
@@ -10,7 +10,7 @@ button,label.b{background:#2b2f57;cursor:pointer}button:active{background:#ffcb4
 <section id="make" hidden><select id="world"></select><input id="code" placeholder="Barcode number or any text" autocomplete="off">
 <label class="b">Photo of a barcode<input id="photo" type="file" accept="image/*" capture="environment" hidden></label>
 <div class="row"><button id="luck">Random</button><button id="summon">Summon</button></div></section>
-<section id="play" hidden><img id="view" alt="Cardputer screen"><p id="msg"></p>
+<section id="play" hidden><canvas id="view" width="320" height="170"></canvas><p id="msg"></p>
 <div class="row big" id="moves"><button data-m="0">HIT</button><button data-m="1">SPECIAL</button><button data-m="2">GUARD</button></div>
 <button id="next" data-m="3">READY</button><button id="swap">New creature</button></section>
 <p id="err" style="color:#ff8c8c;text-align:center"></p></main><script>
@@ -24,7 +24,7 @@ const lost=()=>{live++;$('err').textContent='The Cardputer left or the Wi-Fi dro
 const act=f=>async()=>{try{await f()}catch{lost()}};
 $('go').onclick=act(async()=>{const d=await ask('/join',{pin:$('pin').value.trim()},'');if(d.token){token=d.token;show('make')}});
 $('luck').onclick=()=>{$('code').value=Math.floor(Math.random()*1e10)};
-$('summon').onclick=act(async()=>{const d=await ask('/summon',{world:$('world').value},$('code').value);if(d.ok){show('play');loop(++live)}});
+$('summon').onclick=act(async()=>{const d=await ask('/summon',{world:$('world').value},$('code').value);if(d.ok){show('play');watch(++live)}});
 $('swap').onclick=act(async()=>{live++;await ask('/leave',{},'');show('make')});
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=act(()=>ask('/pick',{move:b.dataset.m},'')));
 $('photo').onchange=act(async()=>{
@@ -34,19 +34,55 @@ $('photo').onchange=act(async()=>{
  const p=x.getImageData(0,0,c.width,c.height).data,g=new Uint8Array(c.width*c.height);
  for(let i=0;i<g.length;i++)g[i]=p[4*i]*.3+p[4*i+1]*.59+p[4*i+2]*.11;
  const d=await ask('/photo',{w:c.width,h:c.height},g);if(d.code)$('code').value=d.code});
+const screen=$('view').getContext('2d');let shown='';
+function status(s){
+ const key=JSON.stringify(s);if(key===shown)return;shown=key;
+ const mine=s.ask&&!s.picked;
+ $('moves').hidden=s.ask===1;$('next').hidden=s.ask!==1;
+ document.querySelectorAll('[data-m]').forEach(b=>b.disabled=!mine);
+ document.querySelector('[data-m="1"]').disabled=!mine||s.gems<3;
+ $('msg').textContent=s.busy?'The Cardputer is in another duel':!s.linked?'Connecting...':s.picked?'Waiting for player 1':s.ask===2?'Your pick is hidden. You are on the right.':s.ask===1?'Press READY to go on':'';
+}
+// Live view: a compressed stream of 8 status bytes and the changed pixels of each frame.
+async function watch(run){
+ if(!window.DecompressionStream)return loop(run);
+ const size=8+320*170*2,im=screen.createImageData(320,170),rgb=new Uint32Array(im.data.buffer),table=new Uint32Array(65536);
+ for(let v=0;v<65536;v++)table[v]=(0xff000000|((v&31)*255/31<<16)|((v>>5&63)*255/63<<8)|(v>>11)*255/31)>>>0;
+ for(let bad=0;run===live&&bad<5;bad++){
+  let reader,dog;
+  const halt=new AbortController(),feed=()=>{clearTimeout(dog);dog=setTimeout(()=>halt.abort(),6000)};
+  try{
+   feed();
+   const r=await fetch('/stream?t='+token,{signal:halt.signal});if(!r.ok)break;
+   reader=r.body.pipeThrough(new DecompressionStream('deflate')).getReader();
+   const part=new Uint8Array(size),px=new Uint16Array(54400),diff=new Uint16Array(part.buffer,8);let n=0;
+   while(run===live){
+    const {done,value}=await reader.read();if(done)break;
+    for(let i=0;i<value.length;){
+     const k=Math.min(size-n,value.length-i);part.set(value.subarray(i,i+k),n);n+=k;i+=k;
+     if(n<size)continue;
+     n=0;bad=0;feed();
+     for(let j=0;j<54400;j++)if(diff[j]||!rgb[j]){px[j]^=diff[j];rgb[j]=table[px[j]]}
+     if(run!==live)break;
+     screen.putImageData(im,0,0);
+     status({ask:part[0],gems:part[1],linked:part[2],busy:part[3],picked:part[4]});
+    }
+   }
+  }catch{}
+  clearTimeout(dog);halt.abort();
+  if(run===live)await new Promise(ok=>setTimeout(ok,500));
+ }
+ if(run===live)lost();
+}
 async function loop(run){
  let n=0,bad=0;
  while(run===live){
   try{
    const s=await ask('/state');bad=0;
    if(run!==live)return;
-   const mine=s.ask&&!s.picked;
-   $('moves').hidden=s.ask===1;$('next').hidden=s.ask!==1;
-   document.querySelectorAll('[data-m]').forEach(b=>b.disabled=!mine);
-   document.querySelector('[data-m="1"]').disabled=!mine||s.gems<3;
-   $('msg').textContent=s.busy?'The Cardputer is in another duel':!s.linked?'Connecting...':s.picked?'Waiting for player 1':s.ask===2?'Your pick is hidden. You are on the right.':s.ask===1?'Press READY to go on':'';
-   await new Promise(ok=>{const im=new Image();im.onload=()=>{$('view').src=im.src;ok()};im.onerror=ok;im.src='/frame?t='+token+'&n='+n++});
+   status(s);
+   await new Promise(ok=>{const im=new Image();im.onload=()=>{screen.drawImage(im,0,0);ok()};im.onerror=ok;im.src='/frame?t='+token+'&n='+n++});
   }catch{if(++bad>4){if(run===live)lost();return}}
-  await new Promise(ok=>setTimeout(ok,120));
+  await new Promise(ok=>setTimeout(ok,40));
  }}
 </script></html>

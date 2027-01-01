@@ -1127,6 +1127,15 @@ int glyph(char ch){
  if(ch>='0'&&ch<='9')return ch-'0'+26;
  return ch=='/'?36:ch=='-'?37:ch=='+'?38:ch=='>'?39:ch=='!'?40:ch=='.'?41:ch==':'?42:43;
 }
+// The rules run 25 times a second. Drawing can happen in between: "blend" is how
+// far the picture is into the next step, so movement stays smooth at any frame rate.
+float blend=0;
+int whole(float v){return int(v+4096.5f)-4096;}
+float wave(float turns){ // a sine shape from -1 to 1
+ float p=turns-int(turns);
+ return p<.5f?16*p*(.5f-p):-16*(p-.5f)*(1-p);
+}
+float ease(float v){return v<=0?0:v>=1?1:v*v*(3-2*v);}
 void dot(int x,int y,C c){if(unsigned(x)<W&&unsigned(y)<H)pixels[y*W+x]=c;}
 void rect(int x,int y,int w,int h,C c){
  for(int j=y;j<y+h;j++)for(int i=x;i<x+w;i++)dot(i,j,c);
@@ -1260,18 +1269,20 @@ void sprite(int k,int x,int foot,bool flip,bool flash=false,int setting=world,bo
 #endif
   if(setting>=2){int id=slotFor(setting,k);return guestsPal[id*256+guestsIdx[id*S*S+offset]];}
   return food?foodPal[k*256+index[offset]]:src[offset];};
- if(tile>=0||food||green||arena())for(int j=0;j<S;j++)for(int i=0;i<S;i++)if(pixel(j*S+i)){int u=x-S/2+(flip?S-1-i:i),v=foot-S+j;rect(u-1,v-1,3,3,green?cream:food?cream:0xe619);}
+ float breath=(1+wave((tick%50+blend)/50+(x>W/2?.4f:0)))*S/66;
+ auto rise=[&](int j){return j<S?int(breath*(S-j)/S+.5f):0;};
+ if(tile>=0||food||green||arena())for(int j=0;j<S;j++)for(int i=0;i<S;i++)if(pixel(j*S+i)){int u=x-S/2+(flip?S-1-i:i),v=foot-S+j-rise(j);rect(u-1,v-1,3,rise(j)>rise(j+1)?4:3,green?cream:food?cream:0xe619);}
  headY=-1;
  for(int j=0;j<S;j++)for(int i=0;i<S;i++){
   C p=pixel(j*S+i);if(p){
-   if(headY<0&&i>S/4&&i<S*3/4){headY=j;headX=i-S/2;}
+   if(headY<0&&i>S/4&&i<S*3/4){headY=j-rise(j);headX=i-S/2;}
    if(hidden)p=0x1086;
    else if(foil)p=C(((p&31)<<11)|((p>>11)<<6)|((p>>6)&31));
    else if(hue){
     int l=(p>>11)*6+((p>>5)&63)*5+(p&31)*2;
     if(l>100&&l<440)p=C(((p&0xe79c)>>2)*3+((hue&0xe79c)>>2));
    }
-   if(green){int l=(p>>11)*6+((p>>5)&63)*5+(p&31)*2;p=l<144?ink:l<215?shade:l<315?mint:cream;}dot(x-S/2+(flip?S-1-i:i),foot-S+j,flash?cream:p);}
+   if(green){int l=(p>>11)*6+((p>>5)&63)*5+(p&31)*2;p=l<144?ink:l<215?shade:l<315?mint:cream;}int u=x-S/2+(flip?S-1-i:i),v=foot-S+j-rise(j);if(flash)p=cream;dot(u,v,p);if(rise(j)>rise(j+1))dot(u,v+1,p);}
  }
 }
 // Reuse the indexed artwork for small collection portraits without allocating a canvas.
@@ -1298,8 +1309,8 @@ void crown(int x,int y){
 }
 void pathBack(const Fighter &f,int x,int foot){
  if(f.path==0)for(int j=0;j<16+f.form*8;j++){ // Striker: rising flames
-  int life=(int(tick)*2+j*29)%60,big=(64-life)*(5+f.form)/64;
-  int u=x+(j*37%(S-14))-(S-14)/2+((life/5+j)%3-1)*2,v=foot-life*S/66;
+  float drift=(int(tick)*2+j*29)%60+2*blend;int life=int(drift),big=(64-life)*(5+f.form)/64;
+  int u=x+(j*37%(S-14))-(S-14)/2+((life/5+j)%3-1)*2,v=foot-whole(drift*S/66);
   if(big<1)continue;
   rect(u-big/2,v-big,big,big+2,life<18?gold:life<38?0xfbe8:0xa186);
   if(big>3)rect(u-big/4,v-big/2,big/2,big/2+1,cream);
@@ -1315,9 +1326,9 @@ void pathBack(const Fighter &f,int x,int foot){
 }
 void pathFront(const Fighter &f,int x,int foot){
  if(f.path==1)for(int n=0;n<1+f.form;n++){ // Guardian: circling shields
-  int t=(int(tick)+n*96/(1+f.form))%96,u=t<48?t-24:72-t;
+  float t=(int(tick)+n*96/(1+f.form))%96+blend,u=t-24;
   if(t>=48)continue;
-  int cx=x+u*S/50,cy=foot-S/3+(u*u)/60;
+  int cx=x+whole(u*S/50),cy=foot-S/3+whole(u*u/60);
   for(int j=0;j<10;j++){int w=j<5?5:10-j;rect(cx-w,cy+j,2*w,1,j&&j<9?blue:cream);dot(cx-w,cy+j,cream);}
   rect(cx-1,cy+2,2,5,cream);
  }
@@ -1366,7 +1377,7 @@ void hud(int side){
  print(x+18*duo,2,f.name);print(x+w-27,2,element[f.e],tint[f.e]);
  // Health drops when the blow lands, not while it is still charging.
  int life=f.life;
- if(phase&&fx!=2&&side!=who&&age<(fx==1?windup+4:4))life+=damage;
+ if(phase&&fx!=2&&side!=who)life+=whole(damage*(1-ease((age+blend-(fx==1?windup+4:4))/7)));
  if(life>f.hp)life=f.hp;
  rect(x,11,w-42,4,shade);rect(x,11,(w-42)*life/f.hp,4,life*3<f.hp?red:mint);
  for(int j=0;j<3;j++)spark(x+w-39+6*j,13,2,j<f.gems?gold:shade);
@@ -1375,83 +1386,83 @@ void hud(int side){
 // Eight finishing moves, chosen by the creature behind the special.
 const char moveStyle[]="012345672772251371071053643527541736053061471516";
 
-void finisher(int style,int x,int age,int d,C c,C lit){
- int t=age-4,foot=ground,high=S;
- if(t<0||t>12)return;
+void finisher(int style,int x,float at,int d,C c,C lit){
+ float t=at-4;int beat=int(t),foot=ground,high=S;
+ if(t<0||t>=13)return;
  if(style==0)for(int n=0;n<2;n++)for(int i=-S/2;i<S/2;i++){ // crossed slashes
-  if(t<n*3||t>n*3+6)continue;
+  if(t<n*3||t>n*3+6||i+S/2>(t-n*3+.5f)*S/2)continue;
   int w=(S/2-(i<0?-i:i))/7;rect(x+i*(n?-d:d),foot-S/2+i-w/2,3,w+1,c);dot(x+i*(n?-d:d),foot-S/2+i,cream);
  }
  if(style==1)for(int n=-3;n<=3;n++){ // erupting ground
-  int late=t-(n<0?-n:n),up=late<0?0:late<5?late*high/5:(12-t)*high/8;
+  float late=t-(n<0?-n:n);int up=late<0?0:whole(late<5?late*high/5:(12-t)*high/8);
   for(int j=0;j<up;j++){int w=(up-j)*9/(up+1)+1;rect(x+n*13-w/2,foot-j,w,1,j*3<up?c:j*3<up*2?lit:cream);}
  }
  if(style==2)for(int n=0;n<26;n++){ // splash
-  int u=(n*37%52-26)*t/5,v=t*(11+n%7)-t*t;
+  int u=whole((n*37%52-26)*t/5),v=whole(t*(11+n%7)-t*t);
   rect(x+u-2,foot-S/4-v,5,5,ink);rect(x+u-1,foot-S/4-v,4,4,n%3?c:lit);dot(x+u,foot-S/4-v,cream);
  }
  if(style==3)for(int n=0;n<9;n++){ // homing swarm
-  int far=(12-t)*6,u=(n*29%19-9)*far/9,v=(n*13%17-8)*far/8;
-  rect(x+u-3,foot-S/2+v-2,7,5,ink);rect(x+u-2,foot-S/2+v-1,5,3,n%2?c:lit);rect(x+u-4-(t%2),foot-S/2+v-3,3,2,cream);rect(x+u+2+(t%2),foot-S/2+v-3,3,2,cream);
+  float far=t<12?(12-t)*6:0;int u=whole((n*29%19-9)*far/9),v=whole((n*13%17-8)*far/8);
+  rect(x+u-3,foot-S/2+v-2,7,5,ink);rect(x+u-2,foot-S/2+v-1,5,3,n%2?c:lit);rect(x+u-4-(beat%2),foot-S/2+v-3,3,2,cream);rect(x+u+2+(beat%2),foot-S/2+v-3,3,2,cream);
  }
  if(style==4)for(int n=0;n<3;n++)for(int i=0;i<S*3/4;i++){ // three claws
   if(i>t*14||t>9)continue;
   int w=i<S/3?i/6:(S*3/4-i)/8;rect(x+(n-1)*17+d*(S/4-i/2),foot-S+12+i,w+2,2,c);dot(x+(n-1)*17+d*(S/4-i/2)+w/2,foot-S+12+i,cream);
  }
  if(style==5)for(int j=0;j<high;j++){ // whirlwind
-  int half=6+j*(S/2-8)/high,p=(j*3+t*11)%(4*half),u=p<2*half?p-half:3*half-p;
+  int half=6+j*(S/2-8)/high,p=(j*3+int(t*11))%(4*half),u=p<2*half?p-half:3*half-p;
   rect(x+u-3,foot-j,8,1,j%5<2?cream:j%2?c:lit);
   if(j%7==0)rect(x-half,foot-j,half*2,1,shade);
  }
  if(style==6){ // closing jaws
-  int gap=t<5?(5-t)*S/9:0;
+  int gap=t<5?whole((5-t)*S/9):0;
   if(t<10)for(int side=-1;side<=1;side+=2)for(int n=-2;n<=2;n++)for(int j=0;j<20;j++){
    int w=(20-j)*13/20,y=foot-S/2+side*(gap+20-j-(gap?0:3));
    rect(x+n*14-w/2-1+(side>0?7:0),y,w+2,1,ink);rect(x+n*14-w/2+(side>0?7:0),y,w,1,j<5?c:j<8?lit:cream);
   }
  }
  if(style==7)for(int n=0;n<14;n++){ // falling shards
-  int p=t*13-n*7;if(p<0||p>S+10)continue;
+  int p=whole(t*13-n*7);if(p<0||p>S+10)continue;
   int u=x+(n*31%S)-S/2-d*(S-p)/3,v=foot-S+p;if(v>foot-2)v=foot-2;
   for(int j=0;j<11;j++){int w=j<8?j/2:(11-j);rect(u-w/2+d*j/3,v-11+j,w+1,1,j%3?c:cream);}
  }
 }
 void charge(){ // the wind-up before a special
- int t=age,mid=W/2,x=who?W*3/4:W/4,cy=ground-S/2;
+ int t=age,mid=W/2,x=who?W*3/4:W/4,cy=ground-S/2;float at=age+blend;
  C c=team[who].skin?gold:tint[strikeElement];
  for(int i=0;i<W*H;i++)if(i/W>17)pixels[i]=C((pixels[i]&0xe79c)>>2);
  for(int n=0;n<18;n++){
-  int dx=(n*53%39-19)*4,dy=(n*31%27-13)*4,from=(n*5+t*3)%14+4;
+  int dx=(n*53%39-19)*4,dy=(n*31%27-13)*4,from=(n*5+int(at*4)*13)%14+4; // streaming inwards
   for(int k=from;k<from+5;k++)rect(x+dx*k/9,cy+dy*k/9,2,2,k%2?c:cream);
  }
  for(int r=1;r<=3;r++){
-  int reach=(t+r*5)%16*S/20;
+  int reach=whole(((t+r*5)%16+blend)*S/20);
   for(int i=-8;i<=8;i++)rect(x+reach*i/8,ground+2-(64-i*i)*reach/S/9,3,1,c);
  }
  hero(team[who],x+(t%2?1:-1),ground,who,t>9);
  const char *name=moveName(team[who]);
- int wide=t<4?W*t/4:W;
+ int wide=whole(W*ease(at/4));
  rect(mid-wide/2,Y+5,wide,24,ink);rect(mid-wide/2,Y+4,wide,2,c);rect(mid-wide/2,Y+28,wide,2,c);
- if(t>=2)center(mid+(t<5?(5-t)*(who?12:-12):0),Y+10,name,t%4<2?cream:gold,length(name)*12>W-6?1:2);
+ if(t>=2)center(mid+whole((1-ease((at-1)/5))*(who?60:-60)),Y+10,name,t%4<2?cream:gold,length(name)*12>W-6?1:2);
 }
 void fight(){
  if(phase&&fx==1&&age<windup){hud(0);hud(1);charge();return;}
- int age=phase&&fx==1?quest::age-windup:quest::age;
+ int age=phase&&fx==1?quest::age-windup:quest::age;float at=age+blend;
  hud(0);hud(1);int mid=W/2;
  rect(mid-1,1,2,15,shade);
  for(int i=0;i<2;i++){
   int x=i?W*3/4:W/4,d=i?-1:1;
   bool impact=phase&&fx!=2&&age>=4&&age<10;
-  if(phase&&fx==1&&age>=4&&age<11)x+=(age%2?1:-1)*(11-age);
-  if(phase&&fx!=2&&i==who&&age<10)x+=d*(age<5?age:10-age)*5;
-  if(impact&&i!=who)x-=d*6;
+  if(phase&&fx==1&&at>=4&&at<11)x+=whole(wave((at-4)*.55f)*(11-at));
+  if(phase&&fx!=2&&i==who&&at<10)x+=whole(d*25*ease((at<5?at:10-at)/5));
+  if(phase&&fx!=2&&i!=who&&at>=4&&at<12)x-=whole(d*7*(at<5?at-4:(12-at)/7));
   rect(x-S/3,ground-1,S*2/3,3,ink);
-  int hop=team[i].worldId&&phase&&i==who&&fx!=2&&age<10?age*(10-age)/3:0;
-  hero(team[i],x,ground-((tick/9+i)%2)-hop,i,impact&&i!=who&&age<6);
+  int hop=team[i].worldId&&phase&&i==who&&fx!=2&&at<10?whole(at*(10-at)/3):0;
+  hero(team[i],x,ground-hop,i,impact&&i!=who&&age<6);
   if(team[who].worldId&&phase&&fx!=2&&i!=who&&age>=4&&age<14){
    const C crumb[]={0x92c5,gold,0xff47,blue,cream,cream,red,0xff43};
    for(int j=0;j<9;j++){
-    int u=x+(j-4)*(age-2),v=ground-S/2-(age-4)*(14-age)*(1+j%3)/2;
+    int u=x+whole((j-4)*(at-2)),v=ground-S/2-whole((at-4)*(14-at)*(1+j%3)/2);
     rect(u,v,4,4,ink);rect(u,v,3,3,team[who].worldId==1?crumb[team[who].kind]:accents[team[who].worldId]);
    }
   }
@@ -1467,7 +1478,7 @@ void fight(){
    if(fx&&age<15){
     int e=strikeElement;
     for(int n=-3;n<=3;n++){
-     int reach=(age-3)*(5+(n*n%5));
+     int reach=whole((at-3)*(5+(n*n%5)));
      if(reach>S-1)reach=S-1;
      for(int j=0;j<reach;j++){
       int u=x+n*9,v=ground-j;
@@ -1481,17 +1492,17 @@ void fight(){
    }
    if(fx){
     int by=team[who].link?team[who].link-1:idOf(team[who]);
-    finisher(moveStyle[by]-'0',x,age,d,c,accents[by/8]);
+    finisher(moveStyle[by]-'0',x,at,d,c,accents[by/8]);
    }
    if(age<12){
     if(!fx)for(int j=-24;j<=24;j++){
      int dx=j*d,dy=j;
      rect(x+dx,cy+dy,4,1,c);dot(x+dx+1,cy+dy,cream);
     }
-    for(int j=0;j<16;j++)spark(x+(int(j*43%17)-8)*(age-3)/2,cy+(j*29%19-9)*(age-3)/2,2,c);
+    for(int j=0;j<16;j++)spark(x+whole((int(j*43%17)-8)*(at-3)/2),cy+whole((j*29%19-9)*(at-3)/2),2,c);
    }
-   int y=cy-age;
-   if(fx){int top=Y+4+(age<8?8-age:0);rect(x-24,top-3,48,20,ink);center(x,top,num(damage),critical?gold:cream,2);}
+   int y=cy-whole(at);
+   if(fx){int top=Y+4+(at<8?whole(8-at):0);rect(x-24,top-3,48,20,ink);center(x,top,num(damage),critical?gold:cream,2);}
    else{rect(x-21,y-2,42,11,ink);center(x,y,num(damage),critical?gold:cream);}
   }
  }
@@ -1503,14 +1514,14 @@ void fight(){
   if(team[who].skin>=8){
    int id=team[who].skin-8;
    for(int i=0;i<12;i++){
-    int k=(age*3+i*4)%48;
+    int k=(int(at*3)+i*4)%48;
     int dx=k<24?k-12:36-k,dy=k<12?k:k<36?24-k:k-48;
-    spark(to+dx*age/4,y+dy*age/4,2+id%3,accents[id]);
+    spark(to+whole(dx*at/4),y+whole(dy*at/4),2+id%3,accents[id]);
    }
   }
   for(int n=0;n<7;n++){
-   int t=age*3-n;if(t<0||t>16)continue;
-   int u=from+d*(W/2)*t/16,v=y-(t*(16-t))/4;
+   float t=at*3-n;if(t<0||t>16)continue;
+   int u=from+whole(d*(W/2)*t/16),v=y-whole(t*(16-t)/4);
    if(strikeElement==3){
     for(int j=0;j<W/2;j++){
      int dy=((j/8*17+age*5)%13)-6;
@@ -1524,7 +1535,7 @@ void fight(){
    spark(u,v,3,cream);
   }
   if(age>=5){
-   int radius=(age-4)*4;
+   int radius=whole((at-4)*4);
    for(int n=-8;n<=8;n++){
     int o=radius*n/8,b=radius*(128-n*n)/128;
     for(int j=-1;j<=1;j+=2){
@@ -1533,7 +1544,7 @@ void fight(){
    }
    if(team[who].worldId==1||team[who].skin==2){
     for(int i=0;i<7;i++){
-     int u=to+(i-3)*radius/2,v=y-(age-5)*(17-age)*(i%3+1)/3;
+     int u=to+(i-3)*radius/2,v=y-whole((at-5)*(17-at)*(i%3+1)/3);
      rect(u-1,v-2,6,10,ink);rect(u,v,4,7,gold);rect(u,v,4,2,red);
     }
    }
@@ -1613,7 +1624,7 @@ void draw(){
   int x=(i*73+tick/3)%W,y=ground-(tick/2+i*47)%(B*3/4);
   if((tick+i*17)%45<4)spark(x,y,2,gold);else dot(x,y,gold);
  }
- int bob=(tick/9)%2;
+ const int bob=0;bool blink=(tick/9)%2;
  if(scene==Lobby){
   center(m,4,"WIRELESS DUEL",gold);
   hero(myself,W/4-4,ground-bob);
@@ -1771,7 +1782,7 @@ void draw(){
   center(m,4,titles[world],accents[world]);
   sprite(0,S/2+2,ground-bob,false);sprite(1,W-S/2-2,ground-1+bob,true);
   logo("BARCODE",m,Y+9,W==240?3:4);logo("QUEST",m,Y+(W==240?36:43),W==240?4:5);
-  box(m-48,ground-7,96,19);center(m,ground-1,notice?"ROSTER EMPTY":"> ENTER START",bob?cream:gold);
+  box(m-48,ground-7,96,19);center(m,ground-1,notice?"ROSTER EMPTY":"> ENTER START",blink?cream:gold);
   center(m,H-10,tick/100%3==1?"F FUSIONDEX   L LEGEND   H HELP":tick/100%3==2?"D DAILY CHALLENGES   C COLOR":"W WORLD B DEX 2 PVP R LIST H HELP C RGB",mint);
 #ifdef ZERO
   if(world==1){
@@ -1875,6 +1886,7 @@ void draw(){
 extern "C" {
 C* render(){draw();return pixels;}
 void step(){advance();}
+void setBlend(int part){blend=(part<0?0:part>255?255:part)/256.f;}
 void press(int k){key(k);}
 void palette(int g){green=g;}
 void randomize(U s){dice.s=s|1;}

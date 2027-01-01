@@ -95,7 +95,7 @@ Codes generate the same base stats in all six worlds. The Zero can optionally us
 | Cardputer ADV · 240×135 | M5Stack U173 over Grove I²C | [ADV firmware and source](https://github.com/Revolution81/Cardputer-BarcodeQuest/raw/refs/heads/zero-dev/downloads/BarcodeQuest-ADV-U173.zip) | [ADV instructions](BarcodeQuest-ADV/README.md) |
 | Cardputer Zero · 320×170 | Built-in IMX219 camera | [Zero game and installer](https://github.com/Revolution81/Cardputer-BarcodeQuest/raw/refs/heads/zero-dev/downloads/BarcodeQuest-Zero-Camera.zip) | [Zero instructions](BarcodeQuest-Zero/README.md) |
 
-**ADV owners** — Use [ADV-U173-app.bin](BarcodeQuest-ADV/ADV-U173-app.bin) only with a compatible loader and a slot of at least 2,889,760 bytes. This build uses Huge APP (3 MB). The merged image is for standalone installation and can overwrite your launcher and saves. Back up first.
+**ADV owners** — Use [ADV-U173-app.bin](BarcodeQuest-ADV/ADV-U173-app.bin) only with a compatible loader and a slot of at least 2,891,616 bytes. This build uses Huge APP (3 MB). The merged image is for standalone installation and can overwrite your launcher and saves. Back up first.
 
 **Zero owners** — Follow the [Zero instructions](BarcodeQuest-Zero/README.md) to install with git. That adds home screen icons for playing and updating. The Lite model lacks the built-in camera.
 

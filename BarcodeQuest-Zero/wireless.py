@@ -70,6 +70,8 @@ class Phone:
         self.pick = (-1, 255)
         self.leaving = 0
         self.picture = None
+        self.fresh = threading.Condition()
+        self.viewer = 0
         self.now = dict(ask=0, gems=0, turn=0, linked=False)
         phone = self
 
@@ -104,6 +106,8 @@ class Phone:
                 phone.heard = time.monotonic()
                 if url.path == '/frame':
                     return self.reply(png(phone.picture), 'image/png') if phone.picture else self.reply({}, status=404)
+                if url.path == '/stream':
+                    return phone.stream(self)
                 if url.path == '/state':
                     return self.reply(dict(phone.now, picked=phone.pick[0] == phone.now['turn'], summoned=bool(phone.seed)))
                 body = self.rfile.read(size)
@@ -121,6 +125,8 @@ class Phone:
             def do_GET(self):
                 try:
                     self.handle_any()
+                except ConnectionError:
+                    pass  # the phone closed the page
                 except (ValueError, OSError) as exc:
                     print('Phone:', exc)
             do_POST = do_GET
@@ -136,6 +142,36 @@ class Phone:
             self.server.daemon_threads = True
             self.port = self.server.server_address[1]
             threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def show(self, frame):
+        with self.fresh:
+            self.picture = frame
+            self.fresh.notify_all()
+
+    def stream(self, web):
+        """Live view: one endless zlib stream of 8 status bytes plus the pixels that changed."""
+        self.viewer = mine = self.viewer + 1  # a newer page replaces an older one
+        web.connection.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 32768)  # late frames are skipped, not queued
+        web.connection.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        web.close_connection = True
+        web.send_response(200)
+        web.send_header('Content-Type', 'application/octet-stream')
+        web.send_header('Cache-Control', 'no-store')
+        web.end_headers()
+        pack = zlib.compressobj(1)
+        seen, old = None, np.zeros(320*170, np.uint16)
+        while self.server and self.viewer == mine:
+            started = time.monotonic()
+            with self.fresh:
+                self.fresh.wait_for(lambda: self.picture is not seen, 1)
+                seen = self.picture
+            new = np.frombuffer(seen, np.uint16) if seen else old
+            now = self.now
+            head = bytes([now['ask'], now['gems'], now['linked'], now.get('busy', False), self.pick[0] == now['turn'], 0, 0, 0])
+            web.wfile.write(pack.compress(head+(new ^ old).tobytes())+pack.flush(zlib.Z_SYNC_FLUSH))
+            old = new
+            self.heard = time.monotonic()
+            time.sleep(max(0, .033-(time.monotonic()-started)))
 
     def join(self, pin):
         if self.wrong >= 10:
@@ -196,8 +232,8 @@ class Phone:
 
     def close(self):
         if self.server:
-            threading.Thread(target=self._stop, args=(self.server,), daemon=True).start()
-            self.server = None
+            server, self.server = self.server, None
+            threading.Thread(target=self._stop, args=(server,), daemon=True).start()
 
     @staticmethod
     def _stop(server):
@@ -280,7 +316,7 @@ class Wireless:
 
     def show(self, frame):
         if self.phone and self.phone.token:
-            self.phone.picture = frame
+            self.phone.show(frame)
 
     def close(self):
         if self.sock:
